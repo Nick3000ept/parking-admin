@@ -1,6 +1,91 @@
 --- plan/index.html
 +++ plan/index.html
-@@ -911,4 +911,15 @@
+@@ -500,25 +500,41 @@
+   .search-suggestion-item .sname{ color:var(--ink-soft); margin-left:6px; }
+   .search-suggestion-item .sfloor{ float:right; color:var(--ink-soft); font-size:11px; }
+-  .global-summary-btn{
++  .summary-tools{
+     position:absolute;
+-    right:16px;
+     top:16px;
++    right:16px;
+     z-index:10;
+-    padding:8px 12px;
+-    border-radius:6px;
++    display:flex;
++    gap:8px;
++    width:min(392px, calc(50% - 96px));
++  }
++  .summary-tools select{ min-width:0; }
++  .global-summary-btn{
++    flex:none;
++    height:40px;
++    padding:0 16px;
++    border-radius:8px;
+     border:1px solid var(--border);
+     background:var(--panel);
+     color:var(--ink);
+-    font-size:12px;
+-    font-family:inherit;
++    font-family:inherit; font-size:14px; font-weight:600;
++    white-space:nowrap;
+     cursor:pointer;
+-    box-shadow: 0 2px 6px rgba(22,50,79,0.08);
+   }
+-  .global-summary-btn.active{ background:var(--ink); color:#fff; border-color:var(--ink); }
++  .global-summary-btn:hover{ background:var(--app-bg); }
++  .global-summary-btn.active{ background:var(--ink); color:var(--panel); border-color:var(--ink); }
++  @media (max-width:1160px){
++    #floorToggle{ left:160px; transform:none; }
++    .summary-tools{ width:min(360px, calc(100% - 320px)); }
++  }
++  @media (max-width:660px){
++    .summary-tools{ top:108px; width:calc(100% - 32px); }
++    #globalSummaryPanel{ top:156px; max-height:calc(100% - 172px); }
++  }
+
+   .global-summary-panel{
+     position:absolute;
+     right:16px;
+-    top:58px;
++    top:64px;
+     z-index:20;
+     background:var(--panel);
+@@ -527,5 +543,5 @@
+     padding:14px 16px;
+     box-shadow: 0 10px 28px rgba(22,50,79,0.18);
+-    max-width:min(92vw, 620px);
++    max-width:min(calc(100% - 32px), 740px);
+     max-height:70vh;
+     overflow:auto;
+@@ -533,4 +549,5 @@
+   .global-summary-panel.hidden{ display:none; }
+   .global-summary-panel h3{
++    overflow-wrap:anywhere;
+     margin:0 0 10px;
+     font-size:13px;
+@@ -541,10 +558,10 @@
+     grid-template-columns: 1fr repeat(3, minmax(96px, auto));
+     column-gap:14px;
+-    row-gap:6px;
+-    font-size:11.5px;
++    row-gap:8px;
++    font-size:13px;
+     white-space:nowrap;
+   }
+   .gs-table .gs-head{
+-    font-size:10px;
++    font-size:13px;
+     color:var(--ink-soft);
+     text-transform:uppercase;
+@@ -560,5 +577,5 @@
+     color:var(--ink);
+   }
+-  .gs-table .gs-cell .gs-sub{ color:var(--ink-soft); font-size:10.5px; }
++  .gs-table .gs-cell .gs-sub{ color:var(--ink-soft); font-size:13px; }
+   .gs-table .gs-divider{
+     grid-column:1 / -1;
+@@ -911,4 +928,15 @@
      min-height:14px;
    }
 +  #contractorFilter {
@@ -16,36 +101,54 @@
 +  #contractorFilter.set{background-color:var(--acc-soft);border-color:var(--acc-line);color:var(--acc-h);font-weight:500}
    .name-filter{
      width:100%;
-@@ -1103,4 +1114,7 @@
-     </div>
-     <div class="card">
+@@ -975,5 +1003,5 @@
+     border-radius:14px;
+     background:var(--panel);
+-    font-size:11.5px;
++    font-size:13px;
+     font-family:inherit;
+     cursor:pointer;
+@@ -1039,5 +1067,8 @@
+     <svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg>
+     <div class="floor-toggle" id="floorToggle"></div>
+-    <button class="global-summary-btn" id="globalSummaryBtn">📊 Общая сводка</button>
++    <div class="summary-tools">
 +      <select id="contractorFilter" aria-label="Подрядчик"></select>
++      <button class="global-summary-btn" id="globalSummaryBtn" aria-controls="globalSummaryPanel" aria-expanded="false">Общая сводка</button>
 +    </div>
-+    <div class="card">
-       <h2>Вид работ</h2>
-       <div id="stageFilter" class="stage-filter"></div>
-@@ -1225,14 +1239,56 @@
+     <div class="global-summary-panel hidden" id="globalSummaryPanel"></div>
+     <div class="layer-toggle">
+@@ -1225,14 +1256,75 @@
  }
 
 -// Список помещений текущего этажа с учётом фильтра по типу (для легенды/прогресса/сводки)
 +const contractorFilter = document.getElementById('contractorFilter');
 +let currentContractor = '';
++const stagesByContractor = new Map();
++
++function contractorWorkTypes(){
++  if (!currentContractor) return STAGE_ORDER;
++  const ids = stagesByContractor.get(currentContractor);
++  return STAGE_ORDER.filter(def => ids?.has(def.id));
++}
 +
 +function rebuildContractorFilter(){
 +  // Для фильтра нужны только действующие назначения, включая ручные контуры.
-+  const names = new Set();
++  stagesByContractor.clear();
 +  for (const floor of Object.keys(FLOORS_DATA)){
 +    for (const room of roomsForFloor(floor)){
 +      for (const stage of effectiveStages(room)){
-+        if (stage.applicable && stage.contractor) names.add(stage.contractor);
++        if (!stage.applicable || !stage.contractor) continue;
++        if (!stagesByContractor.has(stage.contractor)) stagesByContractor.set(stage.contractor, new Set());
++        stagesByContractor.get(stage.contractor).add(stage.id);
 +      }
 +    }
 +  }
 +  contractorFilter.replaceChildren(new Option('Все подрядчики', ''));
-+  for (const name of [...names].sort((a,b) => a.localeCompare(b, 'ru'))){
++  for (const name of [...stagesByContractor.keys()].sort((a,b) => a.localeCompare(b, 'ru'))){
 +    contractorFilter.add(new Option(name, name));
 +  }
-+  if (currentContractor && !names.has(currentContractor)){
++  if (currentContractor && !stagesByContractor.has(currentContractor)){
 +    currentContractor = '';
 +    selectedIds.clear();
 +    selectedRoomId = null;
@@ -53,19 +156,29 @@
 +    updateBulkPanel();
 +  }
 +  contractorFilter.value = currentContractor;
-+  syncContractorStyle();
++  syncContractorControls();
 +}
 +
-+function syncContractorStyle(){
++function syncContractorControls(){
 +  contractorFilter.classList.toggle('set', !!currentContractor);
 +  contractorFilter.title = currentContractor || 'Все подрядчики';
++  document.getElementById('exportBtn').textContent = currentContractor
++    ? 'Скачать CSV по подрядчику' : 'Скачать CSV со всеми отметками';
++  renderStageFilter();
++}
++
++// По всем этажам учитываем только подрядчика. На плане дополнительно уточняем вид работ.
++function contractorStages(room){
++  const stages = effectiveStages(room);
++  return currentContractor
++    ? stages.filter(s => s.applicable && s.contractor === currentContractor)
++    : stages;
 +}
 +
 +function visibleStages(room){
-+  const stages = effectiveStages(room);
-+  if (!currentContractor) return stages;
-+  return stages.filter(s => s.applicable && s.contractor === currentContractor &&
-+    (currentStageFilter === 'all' || s.id === currentStageFilter));
++  const stages = contractorStages(room);
++  return currentContractor && currentStageFilter !== 'all'
++    ? stages.filter(s => s.id === currentStageFilter) : stages;
 +}
 +
 +function matchesRoomFilters(room){
@@ -86,13 +199,20 @@
 +  const stages = visibleStages(room);
    const s = stages.find(x => x.id === stageId);
    if (!s || !s.applicable) return null; // не применимо к этому помещению
-@@ -1451,4 +1507,5 @@
+@@ -1305,6 +1397,4 @@
+     resynced = results.every(Boolean);
+   } catch (e){ resynced = false; }
+-  renderUnmatched();
+-  renderManualList();
+   rebuildNameFilterOptions();
+   renderAll();
+@@ -1451,4 +1541,5 @@
  // назначений) для автодополнения в полях редактирования
  function rebuildContractorDatalist(){
 +  rebuildNameFilterOptions();
    const dl = document.getElementById('contractorDatalist');
    if (!dl) return;
-@@ -1672,6 +1729,5 @@
+@@ -1672,6 +1763,5 @@
  }
 
 -function effectivePercent(room){
@@ -100,7 +220,7 @@
 +function effectivePercent(room, stages = effectiveStages(room)){
    const applicable = stages.filter(s => s.applicable);
    if (!applicable.length) return null;
-@@ -1714,8 +1770,8 @@
+@@ -1714,8 +1804,8 @@
      titleEl.textContent = 'Сводка' + filterTitleSuffix();
      categories = PERCENT_BUCKETS.map(bucket => {
 -      const matched = rooms.filter(r => bucketOf(effectivePercent(r))?.id === bucket.id);
@@ -111,7 +231,109 @@
 +    const noData = rooms.filter(r => effectivePercent(r, visibleStages(r)) === null);
      if (noData.length){
        categories.push({ color: NO_DATA_COLOR, label: 'Нет данных в таблице', count: noData.length, area: noData.reduce((s,r)=>s+roomArea(r),0) });
-@@ -1958,7 +2014,7 @@
+@@ -1724,5 +1814,6 @@
+     const stageDef = STAGE_ORDER.find(s => s.id === currentStageFilter);
+     titleEl.textContent = (stageDef ? stageDef.label : 'Вид работ') + (currentNameFilter !== 'all' ? ' · ' + currentNameFilter : '');
+-    categories = ['done','pending','unassigned'].map(key => {
++    const statuses = currentContractor ? ['done','pending'] : ['done','pending','unassigned'];
++    categories = statuses.map(key => {
+       const matched = rooms.filter(r => stageFilterStatus(r, currentStageFilter) === key);
+       return { color: STAGE_STATUS_COLORS[key].color, label: STAGE_STATUS_COLORS[key].label, count: matched.length, area: matched.reduce((s,r)=>s+roomArea(r),0) };
+@@ -1752,43 +1843,36 @@
+ }
+
+-// ---------- глобальная сводка: по всем этажам сразу, без учёта текущих фильтров ----------
++// Общая сводка и CSV используют один набор помещений и этапов по всем этажам.
+ let globalSummaryOpen = false;
+
+-function computeGlobalSummary(){
+-  const allFloors = Object.keys(FLOORS_DATA);
+-
+-  let overallCount = 0, overallArea = 0, overallDone = 0, overallDoneArea = 0;
+-  allFloors.forEach(floor => {
+-    roomsForFloor(floor).forEach(room => {
+-      const area = roomArea(room);
+-      overallCount++; overallArea += area;
+-      const p = effectivePercent(room);
+-      if (p != null && p >= 100){ overallDone++; overallDoneArea += area; }
+-    });
+-  });
++function* reportRooms(){
++  for (const floor of Object.keys(FLOORS_DATA)){
++    for (const room of roomsForFloor(floor)){
++      const stages = contractorStages(room);
++      if (currentContractor && !stages.length) continue;
++      yield { floor, room, stages };
++    }
++  }
++}
+
+-  const stageRows = STAGE_ORDER.map(def => {
+-    let total = 0, totalArea = 0, done = 0, doneArea = 0;
+-    allFloors.forEach(floor => {
+-      roomsForFloor(floor).forEach(room => {
+-        const s = effectiveStages(room).find(x => x.id === def.id);
+-        if (!s || !s.applicable) return;
+-        const area = roomArea(room);
+-        total++; totalArea += area;
+-        if (s.done){ done++; doneArea += area; }
+-      });
+-    });
+-    return {
+-      label: def.label,
+-      total, totalArea, done, doneArea,
+-      notDone: total - done, notDoneArea: totalArea - doneArea,
+-    };
+-  });
++function computeGlobalSummary(){
++  const totals = () => ({total:0, totalArea:0, done:0, doneArea:0, notDone:0, notDoneArea:0});
++  function add(row, area, done){
++    row.total++;
++    row.totalArea += area;
++    if (done){ row.done++; row.doneArea += area; }
++    else { row.notDone++; row.notDoneArea += area; }
++  }
+
+-  return {
+-    overall: { total: overallCount, totalArea: overallArea, done: overallDone, doneArea: overallDoneArea,
+-               notDone: overallCount - overallDone, notDoneArea: overallArea - overallDoneArea },
+-    stages: stageRows,
+-  };
++  const overall = totals();
++  const byStage = new Map(contractorWorkTypes().map(def => [def.id, {label:def.label, ...totals()}]));
++  for (const {room, stages} of reportRooms()){
++    const area = roomArea(room);
++    add(overall, area, effectivePercent(room, stages) === 100);
++    for (const stage of stages){
++      if (stage.applicable) add(byStage.get(stage.id), area, stage.done);
++    }
++  }
++  return {overall, stages:[...byStage.values()]};
+ }
+
+@@ -1802,5 +1886,6 @@
+
+   const g = computeGlobalSummary();
+-  let html = `<h3>Общая сводка по всем этажам</h3><div class="gs-table">`;
++  const scope = currentContractor ? ' · ' + escapeHtml(currentContractor) : '';
++  let html = `<h3>Общая сводка по всем этажам${scope}</h3><div class="gs-table">`;
+   html += `<div class="gs-head" style="text-align:left;">Вид работ</div><div class="gs-head">Всего</div><div class="gs-head">Готово</div><div class="gs-head">Не готово</div>`;
+   html += `<div class="gs-row-label gs-strong">Все помещения</div>
+@@ -1822,4 +1907,5 @@
+ document.getElementById('globalSummaryBtn').addEventListener('click', () => {
+   globalSummaryOpen = !globalSummaryOpen;
++  document.getElementById('globalSummaryBtn').setAttribute('aria-expanded', String(globalSummaryOpen));
+   document.getElementById('globalSummaryBtn').classList.toggle('active', globalSummaryOpen);
+   renderGlobalSummary();
+@@ -1948,5 +2034,6 @@
+ function renderRooms(){
+   roomsLayer.innerHTML = '';
+-  currentRooms().forEach(room => {
++  const rooms = currentContractor ? filteredRooms() : currentRooms();
++  rooms.forEach(room => {
+     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+@@ -1958,7 +2045,7 @@
      let fillColor, tooltipStatus;
      if (currentStageFilter === 'all'){
 -      const bucket = bucketOf(effectivePercent(room));
@@ -121,27 +343,14 @@
 -      const effPct = effectivePercent(room);
        tooltipStatus = effPct != null ? ' · ' + effPct + '%' : '';
      } else {
-@@ -1974,9 +2030,11 @@
+@@ -1974,5 +2061,5 @@
      if (room.manual) cls += ' manual-added';
      if (room.id === selectedRoomId || selectedIds.has(room.id)) cls += ' selected';
 -    const isDimmed = highlightId ? (room.id !== highlightId) : (currentNameFilter !== 'all' && roomTypeName(room) !== currentNameFilter);
-+    const matches = matchesRoomFilters(room);
-+    const excluded = currentContractor && !matches;
-+    const isDimmed = excluded || (highlightId ? room.id !== highlightId : !matches);
++    const isDimmed = highlightId ? room.id !== highlightId : (!currentContractor && !matchesRoomFilters(room));
      if (isDimmed) cls += ' dim';
      path.setAttribute('class', cls);
-     path.addEventListener('click', (e) => {
--      if (drawingMode) return;
-+      if (drawingMode || excluded) return;
-       e.stopPropagation();
-       if (e.ctrlKey || e.metaKey){
-@@ -2008,4 +2066,5 @@
-     label.setAttribute('font-size', Math.min(320, w * 0.3));
-     label.setAttribute('class', 'room-label');
-+    if (excluded) label.setAttribute('opacity', '0.2');
-     label.textContent = room.id;
-     g.appendChild(label);
-@@ -2018,7 +2077,12 @@
+@@ -2018,7 +2105,12 @@
    const rooms = filteredRooms();
    const total = rooms.length;
 +  if (currentContractor && !total){
@@ -155,21 +364,64 @@
 +    const done = rooms.filter(r => (effectivePercent(r, visibleStages(r)) ?? 0) >= 100).length;
      const pct = total ? Math.round((done / total) * 100) : 0;
      progressFill.style.width = pct + '%';
-@@ -2078,5 +2142,5 @@
+@@ -2038,5 +2130,7 @@
+ function renderUnmatched(){
+   unmatchedList.innerHTML = '';
+-  currentUnassignedIds().forEach(id => {
++  const ids = currentUnassignedIds();
++  unmatchedList.closest('.card').hidden = !!currentContractor && !ids.length;
++  ids.forEach(id => {
+     const tag = document.createElement('div');
+     tag.className = 'unmatched-tag';
+@@ -2078,5 +2172,5 @@
    }
 
 -  const stages = effectiveStages(room);
 +  const stages = visibleStages(room);
    const applicableStages = stages.filter(s => s.applicable);
 
-@@ -2109,5 +2173,5 @@
+@@ -2109,5 +2203,5 @@
      });
      html += `</div>`;
 -    const pct = effectivePercent(room);
 +    const pct = effectivePercent(room, stages);
      if (pct != null){
        html += `<div class="percent-line"><span>Готовность</span><span>${pct}%</span></div>`;
-@@ -2211,4 +2275,10 @@
+@@ -2148,6 +2242,4 @@
+     closeMenu();
+     rebuildNameFilterOptions();
+-    renderUnmatched();
+-    renderManualList();
+     renderAll();
+     return;
+@@ -2165,7 +2257,5 @@
+
+   const room = currentRooms().find(r => r.id === roomId);
+-  renderRooms();
+-  renderProgress();
+-  renderSummary();
++  renderAll();
+   reopenMenuInPlace(room);
+ });
+@@ -2179,7 +2269,5 @@
+     setStageDate(roomId, stageId, dateInput.value);
+     const room = currentRooms().find(r => r.id === roomId);
+-    renderRooms();
+-    renderProgress();
+-    renderSummary();
++    renderAll();
+     reopenMenuInPlace(room);
+     return;
+@@ -2192,7 +2280,5 @@
+     setStageContractor(roomId, stageId, contractorInput.value.trim());
+     const room = currentRooms().find(r => r.id === roomId);
+-    renderRooms();
+-    renderProgress();
+-    renderSummary();
++    renderAll();
+     reopenMenuInPlace(room);
+     return;
+@@ -2211,4 +2297,10 @@
  // Перерисовывает панель на прежнем месте (без пересчёта позиции под курсор)
  function reopenMenuInPlace(room){
 +  if (currentContractor && !matchesRoomFilters(room)){
@@ -180,21 +432,21 @@
 +  }
    const left = menu.style.left, top = menu.style.top;
    openMenu(room, { clientX: parseFloat(left), clientY: parseFloat(top) });
-@@ -2365,5 +2435,5 @@
+@@ -2365,5 +2457,5 @@
    const minY = Math.min(p1[1], p2[1]), maxY = Math.max(p1[1], p2[1]);
 
 -  const matches = currentRooms().filter(r => {
 +  const matches = (currentContractor ? filteredRooms() : currentRooms()).filter(r => {
      const xs = r.exterior.map(p => p[0]), ys = r.exterior.map(p => p[1]);
      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-@@ -2422,5 +2492,5 @@
+@@ -2422,5 +2514,5 @@
      const room = currentRooms().find(r => r.id === id);
      if (!room) return;
 -    const stages = effectiveStages(room);
 +    const stages = visibleStages(room);
      const s = stages.find(x => x.id === stageId);
      if (!s || !s.applicable) return;
-@@ -2455,9 +2525,9 @@
+@@ -2455,9 +2547,9 @@
    STAGE_ORDER.forEach(def => {
      const applicableRooms = rooms.filter(r => {
 -      const s = effectiveStages(r).find(x => x.id === def.id);
@@ -206,37 +458,92 @@
 +      const s = visibleStages(r).find(x => x.id === def.id);
        return canEditStage(s);
      }).length;
-@@ -2511,5 +2581,5 @@
+@@ -2511,5 +2603,5 @@
      const room = currentRooms().find(r => r.id === id);
      if (!room) return;
 -    const s = effectiveStages(room).find(x => x.id === stageId);
 +    const s = visibleStages(room).find(x => x.id === stageId);
      if (!s || !s.applicable) return;
      if (!assignments[id]) assignments[id] = {};
-@@ -2520,4 +2590,5 @@
+@@ -2520,4 +2612,5 @@
      }
    });
 +  if (currentContractor) selectedIds.clear();
    rebuildContractorDatalist();
    renderAll();
-@@ -2533,5 +2604,5 @@
+@@ -2533,5 +2626,5 @@
      const room = currentRooms().find(r => r.id === id);
      if (!room) return false;
 -    const s = effectiveStages(room).find(x => x.id === stageId);
 +    const s = visibleStages(room).find(x => x.id === stageId);
      return s && s.applicable;
    });
-@@ -2755,4 +2826,5 @@
+@@ -2628,5 +2721,6 @@
+   const assigned = new Set(Object.keys(manualRoomsForFloor(currentFloor)));
+   const alreadyReal = new Set(getFloorData().rooms.map(r => r.id));
+-  const filtered = getFloorData().unmatched.filter(id => !assigned.has(id) && !alreadyReal.has(id));
++  const filtered = getFloorData().unmatched.filter(id => !assigned.has(id) && !alreadyReal.has(id) &&
++    (!currentContractor || matchesRoomFilters(buildManualRoomObject(id, []))));
+   return [...new Set(filtered)]; // на случай, если один и тот же номер продублирован в самом списке
+ }
+@@ -2656,8 +2750,9 @@
+ assignInput.addEventListener('input', () => {
+   const id = assignInput.value.trim();
+-  const info = TABLE_INDEX[canonKey(id)];
++  const matches = !currentContractor || matchesRoomFilters(buildManualRoomObject(id, []));
++  const info = matches && TABLE_INDEX[canonKey(id)];
+   assignPreview.textContent = info
+     ? `${info.name || '—'}${info.area ? ' · ' + info.area + ' м²' : ''}`
+-    : (id ? 'Нет в таблице — будет добавлено без данных о работах' : '');
++    : (id && !matches ? 'Нет среди выбранных помещений' : id ? 'Нет в таблице — будет добавлено без данных о работах' : '');
+ });
+
+@@ -2668,5 +2763,5 @@
+   if (!canEditContours()) return;
+   const id = assignInput.value.trim();
+-  if (!id) { assignInput.focus(); return; }
++  if (!id || (currentContractor && !matchesRoomFilters(buildManualRoomObject(id, [])))) { assignInput.focus(); return; }
+   if (PORTAL_MODE && (!ROOM_ID_RE.test(id) || !isSafeKey(id) || !isValidExterior(drawingPoints))){
+     assignPreview.textContent = 'Проверьте номер помещения и точки контура.';
+@@ -2688,6 +2783,4 @@
+   setDrawingMode(false);
+   rebuildNameFilterOptions();
+-  renderUnmatched();
+-  renderManualList();
+   renderAll();
+ });
+@@ -2696,5 +2789,5 @@
+   const card = document.getElementById('manualCard');
+   const listEl = document.getElementById('manualList');
+-  const entries = Object.keys(manualRoomsForFloor(currentFloor));
++  const entries = currentRooms().filter(r => r.manual && (!currentContractor || matchesRoomFilters(r))).map(r => r.id);
+   card.style.display = entries.length ? '' : 'none';
+   listEl.innerHTML = '';
+@@ -2711,6 +2804,4 @@
+         deleteManualRoom(id);
+         rebuildNameFilterOptions();
+-        renderUnmatched();
+-        renderManualList();
+         renderAll();
+       });
+@@ -2755,4 +2846,5 @@
    for (const floor of floorsOrdered){
      for (const r of roomsForFloor(floor)){
 +      if (currentContractor && !matchesRoomFilters(r)) continue;
        const name = (r.tableName || r.name || '').toLowerCase();
        if (r.id.toLowerCase().includes(q) || name.includes(q)){
-@@ -2861,4 +2933,24 @@
+@@ -2840,6 +2932,4 @@
+   renderWalls();
+   renderAxis();
+-  renderUnmatched();
+-  renderManualList();
+   rebuildNameFilterOptions();
+   renderAll();
+@@ -2861,4 +2951,22 @@
  if (!PORTAL_MODE) renderFloorToggle();
 
 +function applyPlanFilters(){
-+  updateTypeCounts();
++  refreshRoomLists();
 +  highlightId = null;
 +  searchInput.value = '';
 +  searchSuggestions.classList.add('hidden');
@@ -244,34 +551,59 @@
 +  selectedIds.clear();
 +  closeMenu();
 +  updateBulkPanel();
-+  renderRooms();
-+  renderProgress();
-+  renderSummary();
++  renderAll();
 +}
 +
 +contractorFilter.addEventListener('change', () => {
 +  currentContractor = contractorFilter.value;
-+  syncContractorStyle();
++  syncContractorControls();
 +  applyPlanFilters();
 +});
 +
  function setStageFilter(id){
    currentStageFilter = id;
-@@ -2866,4 +2958,5 @@
+@@ -2866,4 +2974,5 @@
      btn.classList.toggle('active', btn.dataset.stage === id);
    });
 +  if (currentContractor) return applyPlanFilters();
    renderRooms();
    renderProgress();
-@@ -2885,8 +2978,19 @@
+@@ -2871,13 +2980,17 @@
+ }
+
+-const stageFilterEl = document.getElementById('stageFilter');
+-[{ id: 'all', label: 'Все' }, ...STAGE_ORDER].forEach(opt => {
+-  const btn = document.createElement('button');
+-  btn.textContent = opt.label;
+-  btn.dataset.stage = opt.id;
+-  if (opt.id === currentStageFilter) btn.classList.add('active');
+-  btn.addEventListener('click', () => setStageFilter(opt.id));
+-  stageFilterEl.appendChild(btn);
+-});
++function renderStageFilter(){
++  const container = document.getElementById('stageFilter');
++  const options = [{ id: 'all', label: 'Все' }, ...contractorWorkTypes()];
++  if (!options.some(opt => opt.id === currentStageFilter)) currentStageFilter = 'all';
++  container.replaceChildren(...options.map(opt => {
++    const btn = document.createElement('button');
++    btn.textContent = opt.label;
++    btn.dataset.stage = opt.id;
++    btn.classList.toggle('active', opt.id === currentStageFilter);
++    btn.addEventListener('click', () => setStageFilter(opt.id));
++    return btn;
++  }));
++}
+
+ // ---------- фильтр по типу помещения ("Наименование" из таблицы) ----------
+@@ -2885,8 +2998,17 @@
 
  function rebuildNameFilterOptions(){
 -  const counts = {};
 +  rebuildContractorFilter();
-+  updateTypeCounts();
++  refreshRoomLists();
 +}
 +
-+function updateTypeCounts(){
++function refreshRoomLists(){
 +  const counts = Object.create(null);
 +  let total = 0;
    currentRooms().forEach(r => {
@@ -280,40 +612,97 @@
 +    if (!currentContractor || visibleStages(r).length){
 +      counts[n] = (counts[n] || 0) + 1;
 +      total++;
-+    } else {
-+      counts[n] ??= 0;
 +    }
    });
    const types = Object.keys(counts).sort((a,b) => counts[b] - counts[a]);
-@@ -2895,5 +2999,5 @@
+@@ -2895,5 +3017,5 @@
    const allOpt = document.createElement('option');
    allOpt.value = 'all';
 -  allOpt.textContent = `Все (${currentRooms().length})`;
 +  allOpt.textContent = `Все (${total})`;
    nameFilterEl.appendChild(allOpt);
 
-@@ -2905,5 +3009,5 @@
+@@ -2905,10 +3027,15 @@
    });
 
 -  nameFilterEl.value = counts[currentNameFilter] ? currentNameFilter : 'all';
 +  nameFilterEl.value = Object.hasOwn(counts, currentNameFilter) ? currentNameFilter : 'all';
    currentNameFilter = nameFilterEl.value;
++  if (getFloorData()){
++    renderUnmatched();
++    renderManualList();
++  }
  }
-@@ -2911,4 +3015,5 @@
+
  nameFilterEl.addEventListener('change', () => {
    currentNameFilter = nameFilterEl.value;
 +  if (currentContractor) return applyPlanFilters();
    highlightId = null;
    renderRooms();
-@@ -3285,5 +3390,4 @@
-       renderUnmatched();
-       renderManualList();
+@@ -2928,28 +3055,23 @@
+
+ function buildCsv(){
++  const workTypes = contractorWorkTypes();
+   const header = ['Этаж','Номер','Наименование','Площадь','Категория','Захватка',
+-    ...STAGE_ORDER.map(s => s.label), 'Готовность, %'];
++    ...workTypes.map(s => s.label), 'Готовность, %'];
+   const lines = [header.map(csvEscape).join(';')];
+
+-  Object.keys(FLOORS_DATA).forEach(floor => {
+-    const manual = manualRoomsForFloor(floor);
+-    const manualArr = Object.keys(manual).map(id => buildManualRoomObject(id, manual[id].exterior));
+-    FLOORS_DATA[floor].rooms.concat(manualArr).forEach(room => {
+-      const stages = effectiveStages(room);
+-      const byId = Object.fromEntries(stages.map(s => [s.id, s]));
+-      const row = [
+-        floor, room.id, room.tableName || room.name || '', room.tableArea || room.area || '',
+-        room.category || '', room.zahvatka || '',
+-      ];
+-      STAGE_ORDER.forEach(def => {
+-        const s = byId[def.id];
+-        if (!s || !s.applicable) row.push('н/п');
+-        else row.push(s.done ? (s.date || 'да') : '');
+-      });
+-      const pct = effectivePercent(room);
+-      row.push(pct != null ? pct : '');
+-      lines.push(row.map(csvEscape).join(';'));
++  for (const {floor, room, stages} of reportRooms()){
++    const byId = Object.fromEntries(stages.map(s => [s.id, s]));
++    const row = [
++      floor, room.id, room.tableName || room.name || '', room.tableArea || room.area || '',
++      room.category || '', room.zahvatka || '',
++    ];
++    workTypes.forEach(def => {
++      const stage = byId[def.id];
++      if (!stage?.applicable) row.push('н/п');
++      else row.push(stage.done ? (stage.date || 'да') : '');
+     });
+-  });
++    row.push(effectivePercent(room, stages) ?? '');
++    lines.push(row.map(csvEscape).join(';'));
++  }
+   return lines.join('\n');
+ }
+@@ -3283,7 +3405,4 @@
+     const ok = await portalLoadShared();
+     if (ok && portalSignature() !== before && !portalHasUnsavedInput()){
+-      renderUnmatched();
+-      renderManualList();
 -      rebuildNameFilterOptions();
        rebuildContractorDatalist();
        renderWalls();
-@@ -3353,5 +3457,4 @@
-   renderUnmatched();
-   renderManualList();
+@@ -3351,7 +3470,4 @@
+   // В режиме портала данные уже получены и подтверждены сервером до открытия плана (см. initPortal)
+   const loaded = PORTAL_MODE ? [true, true, true] : [await loadOverrides(), await loadAssignments(), await loadManualRooms()];
+-  renderUnmatched();
+-  renderManualList();
 -  rebuildNameFilterOptions();
    rebuildContractorDatalist();
    renderAll();
+@@ -3384,6 +3500,4 @@
+     .on('postgres_changes', { event: '*', schema: 'public', table: 'manual_rooms' }, () => {
+       loadManualRooms().then(() => {
+-        renderUnmatched();
+-        renderManualList();
+         rebuildNameFilterOptions();
+         renderAll();
