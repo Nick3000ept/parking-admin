@@ -97,10 +97,14 @@ function doGet(e) {
       return jsonResponse(pingDiagnostic());
     }
 
+    if (action === 'contractorOptions') {
+      return jsonResponse(parkingContractorOptions_(params));
+    }
+
     // Свежий пропуск портала на 30 дней (страница на parking.acons.space просит раз в сутки)
     if (action === 'portalRenew') {
       const whoR = isPortalPass_(params.token) ? portalWho_(params.token) : null;
-      if (!whoR) return jsonResponse({ ok: false, error: 'bad_pass' });
+      if (!whoR || whoR.companies) return jsonResponse({ ok: false, error: 'bad_pass' });
       return jsonResponse(portalRenew_(whoR));
     }
 
@@ -110,6 +114,9 @@ function doGet(e) {
       return jsonResponse({ ok: false, error: 'Доступ закрыт' });
     }
 
+    if (user.companies && action !== 'load') {
+      return jsonResponse({ ok: false, error: 'Доступ закрыт' });
+    }
     if (action === 'load') {
       logLogin_(user, params.ua || '');
       // factSheet — только для нагрузочных тестов (лист «Факт_тест...»),
@@ -175,6 +182,10 @@ function doPost(e) {
       return jsonResponse({ ok: false, error: 'Доступ закрыт' });
     }
 
+    if (user.companies && body.action !== 'setEquip' && body.action !== 'setEquipBatch') {
+      return jsonResponse({ ok: false, error: 'Доступ закрыт' });
+    }
+
     // Одиночные setDate/clearDate оставлены для уже открытых вкладок старого
     // фронта — с 2026-09-08 они идут тем же путём, что и батч: запись в журнал
     // «Факт с админки», лист «Главный» не меняется.
@@ -214,6 +225,10 @@ function authenticate(token) {
   if (isPortalPass_(token)) {
     const who = portalWho_(token);
     if (!who) return null;
+    if (who.companies) {
+      return { name: who.fio || who.login, login: who.login, id: who.login,
+               portal: true, companies: who.companies, isAdmin: false, isViewer: false, isTech: false };
+    }
     const id = PORTAL_ROLE_IDS[who.role];
     return {
       name: who.fio || who.login,
@@ -259,7 +274,8 @@ function authenticate(token) {
 // Script Property PORTAL_SECRET (тот же, что у портала) задаёт владелец вручную.
 var PORTAL_APP = 'parking';
 var PORTAL_ROLE_IDS = { 'админ': 'admin', 'наблюдатель': 'viewer', 'tech': 'tech' };
-var PORTAL_ROLES = Object.keys(PORTAL_ROLE_IDS);
+var PORTAL_CONTRACTOR = 'подрядчик';
+var PORTAL_ROLES = Object.keys(PORTAL_ROLE_IDS).concat(PORTAL_CONTRACTOR);
 var PORTAL_PASS_TTL_SEC = 30 * 86400;
 var PORTAL_RECHECK_SEC = 300;
 var PORTAL_CHECK_URL = 'https://acons.space/api/portal/check';
@@ -272,7 +288,15 @@ function portalWho_(pp) {
   if (!pass) return null;
   var login = String(pass.login || '').trim().toLowerCase();
   if (!login) return null;
-  var live = portalLive_(login);
+  var scoped = String(pass.role).toLowerCase() === PORTAL_CONTRACTOR;
+  if (scoped && (typeof pass.version !== 'string' || !/^\d+:\d+:[a-f0-9]{64}$/.test(pass.version))) return null;
+  var live = portalLive_(login, scoped ? pass.version : '');
+  if (scoped) {
+    if (!live || live.role !== PORTAL_CONTRACTOR ||
+        !Array.isArray(live.companies)) return null;
+    return { login: login, fio: live.fio, role: live.role, companies: live.companies };
+  }
+  if (live && live.role === PORTAL_CONTRACTOR) return null;
   if (live && !live.role) return null;   // отключён, срок вышел или роль в Паркинге снята
   var role = String((live && live.role) || pass.role || '').trim().toLowerCase();
   if (PORTAL_ROLES.indexOf(role) < 0) return null;
@@ -284,28 +308,33 @@ function portalWho_(pp) {
  * {role, fio}: role '' — доступа нет; null — сервер не ответил (пускаем по пропуску).
  * Запрос подписан PORTAL_SECRET: sig = hex(HMAC-SHA256('логин|parking|ts')), ts — unix-секунды.
  */
-function portalLive_(login) {
+function portalLive_(login, version) {
   login = String(login || '').trim().toLowerCase();
   var cache = CacheService.getScriptCache();
   var key = 'plive_' + Utilities.base64EncodeWebSafe(login);
-  var c = cache.get(key);
+  var c = version ? null : cache.get(key);
   if (c) return c === 'err' ? null : JSON.parse(c);
   try {
     var ts = String(Math.floor(Date.now() / 1000));
-    var sig = Utilities.computeHmacSha256Signature(login + '|' + PORTAL_APP + '|' + ts, secret_())
+    var message = login + '|' + PORTAL_APP + '|' + ts + (version ? '|' + version : '');
+    var sig = Utilities.computeHmacSha256Signature(message, secret_())
       .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
     var url = PORTAL_CHECK_URL + '?login=' + encodeURIComponent(login) + '&app=' + PORTAL_APP +
-              '&ts=' + ts + '&sig=' + sig;
+              '&ts=' + ts + '&sig=' + sig + (version ? '&v=' + encodeURIComponent(version) : '');
     var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
     if (resp.getResponseCode() !== 200) throw new Error('сервер портала: HTTP ' + resp.getResponseCode());
     var j = JSON.parse(resp.getContentText());
     if (!j.ok) throw new Error('сервер портала: ' + j.error);
     var role = String(j.role || '').trim().toLowerCase();
     var res = { role: PORTAL_ROLES.indexOf(role) >= 0 ? role : '', fio: String(j.fio || '') };
-    cache.put(key, JSON.stringify(res), PORTAL_RECHECK_SEC);
+    if (version) {
+      res.companies = j.contractors;
+    } else {
+      cache.put(key, JSON.stringify(res), PORTAL_RECHECK_SEC);
+    }
     return res;
   } catch (e) {
-    cache.put(key, 'err', 60);   // не долбим сервер при сбое, через минуту попробуем снова
+    if (!version) cache.put(key, 'err', 60);   // не долбим сервер при сбое, через минуту попробуем снова
     return null;
   }
 }
@@ -345,8 +374,38 @@ function checkPortalPass_(p, myCode, allowedRoles) {
     var d = JSON.parse(payload);
     if (d.a !== myCode || !d.exp || d.exp < Math.floor(Date.now() / 1000)) return null;
     if (allowedRoles && allowedRoles.indexOf(String(d.r || '').trim().toLowerCase()) < 0) return null;
-    return { login: d.l, fio: d.n, role: d.r };
+    return { login: d.l, fio: d.n, role: d.r, version: d.v };
   } catch (e) { return null; }
+}
+
+function parkingContractorOptions_(params) {
+  const ts = String(params.ts || '');
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (!/^\d+$/.test(ts) || Math.abs(nowSeconds - Number(ts)) > 60) {
+    return { ok: false, error: 'Доступ закрыт' };
+  }
+  const signature = Utilities.computeHmacSha256Signature('parking|contractorOptions|' + ts, secret_())
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+  if (signature !== params.sig) return { ok: false, error: 'Доступ закрыт' };
+  const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+  const names = new Set();
+  const directory = ss.getSheetByName(CONFIG.SHEET_PODRYADCHIKI);
+  const reserved = new Set([CONFIG.ADMIN_ID, CONFIG.VIEWER_ID, CONFIG.TECH_ID]);
+  if (directory && directory.getLastRow() > 1) {
+    const rows = directory.getRange(2, 1, directory.getLastRow() - 1, 3).getValues();
+    for (const row of rows) {
+      const [name, id, status] = row.map(value => String(value || '').trim());
+      if (name && id && status === 'Активен' && !reserved.has(id)) names.add(name);
+    }
+  }
+  for (const entry of Object.values(loadEquip_(ss))) {
+    for (const work of entry.works) if (work.sp) names.add(work.sp);
+  }
+  return { ok: true, contractors: Array.from(names) };
+}
+
+function ownsEquipment_(user, company) {
+  return !!company && (user.companies ? user.companies.indexOf(company) >= 0 : company === user.name);
 }
 
 function secret_() {
@@ -367,6 +426,8 @@ function b64url_(bytes) { return Utilities.base64EncodeWebSafe(bytes).replace(/=
  */
 function loadSnapshot(user, factSheetName) {
   const ss = SpreadsheetApp.openById(CONFIG.SPREADSHEET_ID);
+
+  if (user.companies) return loadContractorEquipment_(ss, user);
 
   // Работы
   const rabotySheet = ss.getSheetByName(CONFIG.SHEET_RABOTY);
@@ -532,6 +593,34 @@ function loadSnapshot(user, factSheetName) {
  * Листа нет или он старой структуры (E1 не «Работа») — пустой map:
  * фронт просто не покажет блок.
  */
+function loadContractorEquipment_(ss, user) {
+  const equip = Object.create(null);
+  for (const [num, entry] of Object.entries(loadEquip_(ss))) {
+    const works = entry.works.filter(work => ownsEquipment_(user, work.sp));
+    if (works.length) equip[num] = { works: works };
+  }
+  const rooms = [];
+  if (Object.keys(equip).length) {
+    const rows = ss.getSheetByName(CONFIG.SHEET_GLAVNY).getDataRange().getValues();
+    for (const row of rows.slice(1)) {
+      const num = String(row[CONFIG.COL_NUM - 1] || '').trim();
+      if (!equip[num]) continue;
+      rooms.push({
+        num: num,
+        korp: String(row[CONFIG.COL_KORP - 1] || ''),
+        floor: String(row[CONFIG.COL_FLOOR - 1] || ''),
+        name: String(row[CONFIG.COL_NAME - 1] || ''),
+        area: formatNumber(row[CONFIG.COL_AREA - 1]),
+        kategoria: String(row[CONFIG.COL_KATEGORIA - 1] || ''),
+        tip_panel: 'Тех помещения',
+        zahvatka: String(row[CONFIG.COL_ZAHVATKA - 1] || '')
+      });
+    }
+  }
+  return { ok: true, user: user, rooms: rooms, equip: equip, works: [], assignments: {},
+           work_cols: {}, tip_panels: [], comments: {}, server_time: now() };
+}
+
 function loadEquip_(ss) {
   const equip = {};
   const sheet = ss.getSheetByName(CONFIG.SHEET_EQUIP);
@@ -1100,6 +1189,10 @@ function safeLogText_(s) {
  * строки, где он вписан в колонку «Подрядчик»; Наблюдатель — нет.
  */
 function setEquip(user, num, work, pct) {
+  if (user.companies) {
+    const batch = setEquipBatch(user, [{ num: num, work: work, pct: pct }]);
+    return batch.ok ? Object.assign({}, batch.results[0], { updated: batch.updated }) : batch;
+  }
   if (user.isViewer) return { ok: false, error: 'У роли «Наблюдатель» нет прав на редактирование' };
 
   const workStr = String(work || '').trim();
@@ -1130,7 +1223,7 @@ function setEquip(user, num, work, pct) {
   }
   if (!row) return { ok: false, error: 'Строка не найдена в листе монтажа: ' + num + ' / ' + workStr };
 
-  if (!user.isAdmin && !user.isTech && sp !== user.name) {
+  if (!user.isAdmin && !user.isTech && !ownsEquipment_(user, sp)) {
     return { ok: false, error: 'Эта работа в этом помещении не назначена вам' };
   }
 
@@ -1208,7 +1301,7 @@ function setEquipBatch(user, items) {
         results[i] = { ok: false, num: num, work: workStr, error: 'Строка не найдена в листе монтажа' };
         continue;
       }
-      if (!user.isAdmin && !user.isTech && rec.sp !== user.name) {
+      if (!user.isAdmin && !user.isTech && !ownsEquipment_(user, rec.sp)) {
         results[i] = { ok: false, num: num, work: workStr, error: 'Эта работа не назначена вам' };
         continue;
       }

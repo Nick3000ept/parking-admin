@@ -556,6 +556,8 @@ body.has-selection { padding-bottom: 100px; }
   display: none; align-items: center; justify-content: center; z-index: 200;
 }
 .state-screen.show { display: flex; }
+body[data-parking-section="plan"] #stateEmpty { display: none; }
+body[data-parking-section="tech"] #stateEmpty { top: 56px; }
 .state-screen .panel {
   background: #fff; padding: 32px 48px; border-radius: 8px; text-align: center;
   box-shadow: 0 4px 12px rgba(0,0,0,0.1);
@@ -1020,7 +1022,7 @@ async function loadData(forceFresh) {
       document.getElementById('parkingSections').hidden = false;
       selectParkingSection('plan');
     }
-    try { localStorage.setItem(cacheKey, JSON.stringify(state.data)); } catch (e) { /* квота */ }
+    try { if (!data.user.companies) localStorage.setItem(cacheKey, JSON.stringify(state.data)); } catch (e) { /* квота */ }
     renderApp();
     restoreQueue();
     renewPass();
@@ -1065,6 +1067,11 @@ function applyFreshData(data) {
 // ============================================================================
 // Rendering
 // ============================================================================
+function ownsParkingWork(company) {
+  const user = state.data.user;
+  return !!company && (user.companies ? user.companies.includes(company) : company === user.name);
+}
+
 function renderApp() {
   hideAllStates();
   if (!state.data || !state.data.rooms || state.data.rooms.length === 0) {
@@ -1076,9 +1083,9 @@ function renderApp() {
   if (!state.data.user.isAdmin && !state.data.user.isViewer && !state.data.user.isTech) {
     const hasAny = state.data.rooms.some(r => {
       const a = state.data.assignments[r.num] || {};
-      return Object.values(a).some(x => x.sp === state.data.user.name);
+      return Object.values(a).some(x => ownsParkingWork(x.sp));
     }) || Object.values(state.data.equip || {}).some(e =>
-      e.works && e.works.some(w => w.sp === state.data.user.name));
+      e.works && e.works.some(w => ownsParkingWork(w.sp)));
     if (!hasAny) {
       document.getElementById('stateEmpty').classList.add('show');
       return;
@@ -1125,6 +1132,7 @@ function renderHeader() {
   document.getElementById('techModeBtn').style.display = '';
   // «← Портал» — только у вошедших по пропуску портала; подрядчикам по ссылке ?t= портал не нужен
   document.getElementById('portalBackBtn').hidden = !state.pass;
+  document.getElementById('analyticsBtn').hidden = !!u.companies;
 }
 
 function renderFilters() {
@@ -1190,7 +1198,6 @@ function renderWorkTabs() {
   }
 
   const works = state.data.works;
-  const userName = state.data.user.name;
   const isAdmin = state.data.user.isAdmin;
   const current = state.filters.work;
 
@@ -1201,7 +1208,7 @@ function renderWorkTabs() {
   for (const num in state.data.assignments) {
     const wks = state.data.assignments[num];
     for (const wid in wks) {
-      if (isAdmin || isViewer || wks[wid].sp === userName) availableIds.add(wid);
+      if (isAdmin || isViewer || ownsParkingWork(wks[wid].sp)) availableIds.add(wid);
     }
   }
   const visibleWorks = works.filter(w => isAdmin || isViewer || availableIds.has(w.id_raboty));
@@ -1474,7 +1481,6 @@ function buildCard(room) {
   }
 
   const work = state.filters.work;
-  const userName = state.data.user.name;
   const isAdmin = state.data.user.isAdmin;
   const isViewer = state.data.user.isViewer;
   const isTech = state.data.user.isTech;
@@ -1579,7 +1585,7 @@ function buildCard(room) {
     } else if (date) {
       // Готово
       isDone = true;
-      if ((sp === userName || isAdmin) && !isViewer) {
+      if ((ownsParkingWork(sp) || isAdmin) && !isViewer) {
         card.classList.add('done');
         canToggle = true;
       } else {
@@ -1588,7 +1594,7 @@ function buildCard(room) {
     } else {
       // Назначено, не готово
       card.style.background = DEFAULT_COLOR;
-      if ((sp === userName || isAdmin) && !isViewer) {
+      if ((ownsParkingWork(sp) || isAdmin) && !isViewer) {
         canToggle = true;
       } else {
         card.classList.add('dimmed');
@@ -1637,7 +1643,6 @@ function matchesFilters(room) {
   if (f.searchName && !room.name.toLowerCase().includes(f.searchName.toLowerCase()) && !room.ks.toLowerCase().includes(f.searchName.toLowerCase())) return false;
 
   const assignments = state.data.assignments[room.num] || {};
-  const userName = state.data.user.name;
   const isAdmin = state.data.user.isAdmin;
   const isViewer = state.data.user.isViewer;
   const seesAll = isAdmin || isViewer || state.data.user.isTech;
@@ -1646,8 +1651,8 @@ function matchesFilters(room) {
   // работу или на монтаж оборудования
   if (!seesAll) {
     const eq = state.data.equip && state.data.equip[room.num];
-    const hasMine = Object.values(assignments).some(x => x.sp === userName) ||
-      (eq && eq.works && eq.works.some(w => w.sp === userName));
+    const hasMine = Object.values(assignments).some(x => ownsParkingWork(x.sp)) ||
+      (eq && eq.works && eq.works.some(w => ownsParkingWork(w.sp)));
     if (!hasMine) return false;
   }
 
@@ -1670,7 +1675,7 @@ function matchesFilters(room) {
     if (!sp) return false;
     if (f.hideDone && date) return false;
     // Для подрядчика: показываем только его назначения
-    if (!seesAll && sp !== userName) return false;
+    if (!seesAll && !ownsParkingWork(sp)) return false;
   }
   return true;
 }
@@ -2184,6 +2189,7 @@ async function postAction(action, payload) {
 
 let saveCacheTimer = null;
 function saveCache() {
+  if (state.data?.user?.companies) return;
   // Defer + debounce: stringify ~1MB снапшота не блокирует UI после клика
   if (saveCacheTimer) clearTimeout(saveCacheTimer);
   saveCacheTimer = setTimeout(() => {
@@ -2270,12 +2276,12 @@ function buildAnalyticsPivot() {
 }
 
 function renderAnalytics() {
-  const equipBlockHtml = '<div id="equipStatsBlock" class="analytics-equip"><div class="analytics-empty">Сводка по монтажу оборудования загружается...</div></div>';
+  const equipBlockHtml = state.data.user.companies ? '' : '<div id="equipStatsBlock" class="analytics-equip"><div class="analytics-empty">Сводка по монтажу оборудования загружается...</div></div>';
   const body = document.getElementById('analyticsBody');
   if (document.body.dataset.parkingSection === 'tech') {
     document.getElementById('analyticsSubtitle').textContent = 'Готовность монтажа оборудования';
     body.innerHTML = equipBlockHtml;
-    fillEquipStats();
+    if (!state.data.user.companies) fillEquipStats();
     return;
   }
   const data = buildAnalyticsPivot();
@@ -2442,7 +2448,6 @@ function refreshPopupIfOpen(num) {
 }
 
 function renderPopup(room) {
-  const userName = state.data.user.name;
   const isAdmin = state.data.user.isAdmin;
   const isViewer = state.data.user.isViewer;
   const isTech = state.data.user.isTech;
@@ -2452,6 +2457,7 @@ function renderPopup(room) {
   // Only works that have assignments
   const assignedWorks = works.filter(w => assignments[w.id_raboty] && assignments[w.id_raboty].sp);
 
+  const scoped = !!state.data.user.companies;
   const commentEntry = (state.data.comments && state.data.comments[room.num]) || { text: '', upd: '' };
 
   // Блок «Монтаж оборудования» — только у помещений, чьи работы есть в листе
@@ -2464,7 +2470,7 @@ function renderPopup(room) {
       <div class="popup-works">
         <h3>Монтаж оборудования</h3>
         ${equipWorks.map((w, idx) => {
-          const canEdit = !isViewer && (isAdmin || isTech || w.sp === userName);
+          const canEdit = !isViewer && (isAdmin || isTech || ownsParkingWork(w.sp));
           const stClass = w.pct >= 100 ? 'st-done' : (w.pct > 0 ? 'st-progress' : '');
           return `
             <div class="equip-row ${stClass}" data-idx="${idx}" ${w.upd ? 'title="Обновлено: ' + escapeHtml(w.upd) + '"' : ''}>
@@ -2504,7 +2510,7 @@ function renderPopup(room) {
       ${assignedWorks.length === 0 ? '<div style="color:#9CA3AF;padding:10px">Назначений нет</div>' : ''}
       ${assignedWorks.map(w => {
         const a = assignments[w.id_raboty];
-        const canEdit = !isViewer && (isAdmin || a.sp === userName);
+        const canEdit = !isViewer && (isAdmin || ownsParkingWork(a.sp));
         const done = !!a.date;
         return `
           <div class="popup-work-row ${done ? 'done' : ''} ${canEdit ? '' : 'read-only'}" data-wid="${w.id_raboty}">
@@ -2518,7 +2524,7 @@ function renderPopup(room) {
       }).join('')}
     </div>
     ${equipHtml}
-    <div class="popup-works">
+    ${scoped ? '' : `<div class="popup-works">
       <h3>Комментарий</h3>
       <textarea id="popupComment" class="popup-comment" rows="2" maxlength="500"
         placeholder="${isViewer ? 'Комментария нет' : 'Заметка по помещению...'}"
@@ -2527,7 +2533,7 @@ function renderPopup(room) {
         ${isViewer ? '' : '<button id="popupCommentSave">Сохранить комментарий</button>'}
         <span class="popup-comment-meta">${commentEntry.upd ? escapeHtml(commentEntry.upd) : ''}</span>
       </div>
-    </div>
+    </div>`}
   `;
 
   const popup = document.getElementById('popup');

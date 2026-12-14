@@ -1,0 +1,130 @@
+--- plan/index.html
++++ plan/index.html
+@@ -1586,6 +1586,7 @@
+ function canEditStage(stage){
+   if (!currentProfile) return false;
+   if (currentProfile.is_admin || currentProfile.is_supervisor) return true;
++  if (currentProfile.companies) return currentProfile.companies.includes(stage.contractor);
+   if (!currentProfile.contractor) return false;
+   return !!stage.contractor && stage.contractor === currentProfile.contractor;
+ }
+@@ -1629,7 +1630,7 @@
+ // Полный список помещений текущего этажа: из чертежа + добавленные вручную
+ // Список помещений произвольного этажа: из чертежа + добавленные вручную
+ function roomsForFloor(floor){
+-  const base = FLOORS_DATA[floor].rooms;
++  const base = FLOORS_DATA[floor]?.rooms || [];
+   const manual = manualRoomsForFloor(floor);
+   const manualArr = Object.keys(manual).map(id => buildManualRoomObject(id, manual[id].exterior));
+   return base.concat(manualArr);
+@@ -1869,7 +1870,7 @@
+ const unmatchedList = document.getElementById('unmatchedList');
+ const searchInput = document.getElementById('searchInput');
+
+-let [vx, vy, vw, vh] = getFloorData().viewBox;
++let [vx, vy, vw, vh] = getFloorData()?.viewBox || [0, 0, 1, 1];
+ // ВАЖНО: viewBox на внешнем <svg> НЕ ставим. Если задать его размером с чертёж
+ // (десятки/сотни тысяч единиц), браузер сам масштабирует всё содержимое под
+ // размер экрана — а затем наш собственный transform (translate+scale) масштабирует
+@@ -2845,15 +2846,19 @@
+ }
+
+ const floorToggle = document.getElementById('floorToggle');
+-FLOOR_ORDER.filter(f => FLOORS_DATA[f]).forEach(floor => {
+-  const btn = document.createElement('button');
+-  btn.textContent = floor.replace('-','−');
+-  btn.dataset.floor = floor;
+-  if (floor === currentFloor) btn.classList.add('active');
+-  btn.addEventListener('click', () => setFloor(floor));
+-  floorToggle.appendChild(btn);
+-});
+-document.getElementById('floorLabel').textContent = currentFloor.replace('-','−');
++function renderFloorToggle(){
++  floorToggle.replaceChildren();
++  FLOOR_ORDER.filter(f => FLOORS_DATA[f]).forEach(floor => {
++    const btn = document.createElement('button');
++    btn.textContent = floor.replace('-','−');
++    btn.dataset.floor = floor;
++    if (floor === currentFloor) btn.classList.add('active');
++    btn.addEventListener('click', () => setFloor(floor));
++    floorToggle.appendChild(btn);
++  });
++  document.getElementById('floorLabel').textContent = (currentFloor || '').replace('-','−');
++}
++if (!PORTAL_MODE) renderFloorToggle();
+
+ function setStageFilter(id){
+   currentStageFilter = id;
+@@ -2963,9 +2968,7 @@
+   URL.revokeObjectURL(url);
+ });
+
+-fitToView();
+-renderWalls();
+-renderAxis();
++if (!PORTAL_MODE) { fitToView(); renderWalls(); renderAxis(); }
+
+ // =====================================================================================
+ // РЕЖИМ ПОРТАЛА АКОНС (работает только при PORTAL_MODE = true)
+@@ -3063,6 +3066,7 @@
+   const company = String(me.company || me.contractor || '').trim();
+   return {
+     id: String(me.login), email: String(me.login), name: String(me.fio || me.login),
++    companies: kind === 'contractor' && Array.isArray(me.companies) ? me.companies : null,
+     contractor: kind === 'contractor' && company ? company : null, // подрядчик без компании ничего редактировать не может
+     is_admin: kind === 'admin', is_supervisor: kind === 'supervisor',
+     portalRoleLabel: PORTAL_ROLE_LABELS[kind],
+@@ -3080,6 +3084,17 @@
+ }
+
+ function portalApplyLoad(d){
++  if (d.baseline) {
++    for (const key of Object.keys(FLOORS_DATA)) delete FLOORS_DATA[key];
++    for (const key of Object.keys(TABLE_INDEX)) delete TABLE_INDEX[key];
++    Object.assign(FLOORS_DATA, d.baseline.floors);
++    Object.assign(TABLE_INDEX, d.baseline.tableIndex);
++    if (!FLOORS_DATA[currentFloor]) {
++      currentFloor = FLOOR_ORDER.find(f => FLOORS_DATA[f]) || Object.keys(FLOORS_DATA)[0];
++      [vx, vy, vw, vh] = getFloorData().viewBox;
++    }
++    renderFloorToggle();
++  }
+   const ov = {}, asg = {}, mr = {}, rev = {};
+   portalAssignmentRevisions.clear();
+   portalRoomRevisions.clear();
+@@ -3257,7 +3272,7 @@
+ let portalPollTimer = null;
+ let portalRefreshing = false;
+
+-function portalSignature(){ return JSON.stringify([overrides, assignments, manualRooms]); }
++function portalSignature(){ return JSON.stringify([currentProfile?.companies ? FLOORS_DATA : null, overrides, assignments, manualRooms]); }
+
+ async function portalRefresh(){
+   if (!PORTAL_MODE || portalRefreshing || portalPendingWrites > 0 || document.hidden || portalGateVisible()) return;
+@@ -3271,6 +3286,8 @@
+       renderManualList();
+       rebuildNameFilterOptions();
+       rebuildContractorDatalist();
++      renderWalls();
++      renderAxis();
+       renderAll();
+       portalReopenMenuIfIdle();
+     }
+@@ -3301,7 +3318,7 @@
+     profile = portalProfileFromMe(me);
+     capabilities = me?.capabilities;
+     if (!profile){ showPortalGate('forbidden'); return; }
+-    data = await portalCall('load');
++    data = await portalCall('loadInitial');
+   } catch (e){
+     showPortalGate(portalGateKindFor(e));             // нет пропуска / нет прав / ошибка связи: план не открываем
+     return;
+@@ -3318,6 +3335,8 @@
+   if (!window.__appBooted){
+     window.__appBooted = true;
+     fitToView();
++    renderWalls();
++    renderAxis();
+     await bootApp();
+   } else {
+     renderAll();
