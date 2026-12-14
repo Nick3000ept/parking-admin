@@ -10,6 +10,31 @@ html, body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 body { min-width: 1024px; min-height: 100vh; }
 body.mark-mode-active .header { background: #047857; transition: background 0.2s; }
 
+/* Общий переключатель разделов по образцу вкладок портала. */
+.parking-sections {
+  position: sticky; top: 0; z-index: 60; height: 56px; padding: 0 24px;
+  display: flex; align-items: center; gap: 20px;
+  background: #fff; border-bottom: 1px solid #e4e7ec;
+}
+.parking-sections[hidden], .parking-plan[hidden] { display: none; }
+.parking-sections a { color: #2563eb; font-size: 14px; text-decoration: none; }
+.parking-sections a:hover { text-decoration: underline; }
+.parking-plan-error { padding: 24px; }
+.parking-sections strong { font-size: 16px; }
+.parking-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 8px; background: #eef2f7; }
+.parking-tabs button {
+  height: 34px; padding: 0 14px; border-radius: 5px; border: 0; background: none;
+  color: #344054; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+}
+.parking-tabs button:hover { color: #111827; }
+.parking-tabs button[aria-pressed="true"] {
+  background: #fff; color: #111827; font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,.06);
+}
+.parking-plan { display: block; width: 100%; height: calc(100dvh - 56px); border: 0; }
+body[data-parking-section="plan"] :is(#headerEl, #filtersEl, #workTabs, #matrixWrap, #selectionInfo) { display: none !important; }
+body[data-parking-section] .header { top: 56px; }
+body[data-parking-section] :is(#techModeBtn, #markModeBtn, #portalBackBtn, #headerEl h1) { display: none !important; }
+
 /* ===== HEADER ===== */
 .header {
   display: flex; align-items: center; gap: 12px;
@@ -550,6 +575,17 @@ body.has-selection { padding-bottom: 100px; }
 </head>
 <body>
 
+<nav id="parkingSections" class="parking-sections" aria-label="Разделы Паркинга" hidden>
+  <a href="https://acons.space/">‹ Портал</a>
+  <strong>Паркинг СБ3</strong>
+  <div class="parking-tabs">
+    <button type="button" id="parkingPlanBtn" aria-pressed="false" aria-controls="parkingPlan">Визуал</button>
+    <button type="button" id="parkingTechBtn" aria-pressed="false" aria-controls="matrixWrap">Техпомещения</button>
+  </div>
+</nav>
+<div id="parkingPlanError" class="parking-plan-error" hidden>Вход в «Визуал» не подтверждён. <a href="https://acons.space/?next=parking">Открыть Паркинг через портал</a>.</div>
+<iframe id="parkingPlan" class="parking-plan" title="План этажей паркинга СБ3" referrerpolicy="no-referrer" hidden></iframe>
+
 <!-- ===== Main UI ===== -->
 <div class="header" id="headerEl" style="display:none">
   <a class="portal-back" id="portalBackBtn" href="https://acons.space" hidden title="Вернуться на портал acons.space — к списку инструментов">← Портал</a>
@@ -737,12 +773,14 @@ const CHANGELOG_VERSION = '2026-09-03';
 // ─── Вход через портал acons.space (2026-09-21, Портал_acons/TZ.md §9 шаг 6) ───
 // Только на *.acons.space (PORTAL_MODE). Портал открывает Паркинг ссылкой ?p=<пропуск>:
 // пропуск кладём в localStorage и дальше шлём в бэк тем же полем token, что и токен подрядчика
-// (бэк отличает пропуск по точке). Без пропуска и без ?t= — сразу на портал (goPortal, не чаще
+// (бэк отличает пропуск по точке). Без пропуска — сразу на портал (goPortal, не чаще
 // раза в 2 минуты — защита от петли). На github.io всё как раньше, пропуск не читается.
-// Ссылки подрядчиков ?t= работают и на новом адресе.
+// Ссылки подрядчиков ?t= относятся к прежнему сайту на GitHub Pages.
 const PORTAL_MODE = /(^|\.)acons\.space$/i.test(location.hostname);
 const PORTAL_LOGIN_URL = 'https://acons.space/?next=parking';
 const STORAGE_PASS = 'parking_pass';
+const VISUAL_PLAN_URL = './plan/';
+let visualExchangeFailed = false;
 
 // Содержимое пропуска {l: логин, n: ФИО, a: админка, r: роль, exp, iat} — только для страницы;
 // подпись и актуальную роль проверяет бэк.
@@ -834,22 +872,63 @@ const state = {
 window.addEventListener('DOMContentLoaded', boot);
 
 async function boot() {
+  const visualCode = PORTAL_MODE ? new URLSearchParams(location.search).get('v') : null;
   state.token = extractToken();
   if (!state.token) {
     if (PORTAL_MODE && goPortal()) return;
     showDenied(PORTAL_MODE
-      ? 'Войдите через портал acons.space. Подрядчику — откройте ссылку, выданную администратором.'
+      ? 'Войдите через портал acons.space.'
       : 'Токен не предоставлен. Откройте ссылку, выданную администратором.');
     return;
   }
   bindUI();
+  if (state.pass && visualCode) {
+    try {
+      const response = await fetch('/api/parkvis', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: 'session.exchange', code: visualCode}),
+        credentials: 'same-origin'
+      });
+      visualExchangeFailed = !response.ok || !(await response.json()).ok;
+    } catch (e) {
+      visualExchangeFailed = true;
+    }
+  }
   await loadData(false);
+}
+
+function selectParkingSection(section) {
+  const plan = section === 'plan';
+  const frame = document.getElementById('parkingPlan');
+  document.body.dataset.parkingSection = section;
+  document.getElementById('parkingPlanBtn').setAttribute('aria-pressed', String(plan));
+  document.getElementById('parkingTechBtn').setAttribute('aria-pressed', String(!plan));
+  document.getElementById('parkingPlanError').hidden = !plan || !visualExchangeFailed;
+  frame.hidden = !plan || visualExchangeFailed;
+  if (plan) {
+    closePopup();
+    closeAnalytics();
+    document.getElementById('changelogOverlay').classList.remove('show');
+    if (!visualExchangeFailed && !frame.hasAttribute('src')) frame.src = VISUAL_PLAN_URL;
+    return;
+  }
+  state.filters.techOnly = true;
+  renderApp();
+}
+
+function closeParkingSections() {
+  delete document.body.dataset.parkingSection;
+  document.getElementById('parkingSections').hidden = true;
+  document.getElementById('parkingPlanError').hidden = true;
+  const frame = document.getElementById('parkingPlan');
+  frame.hidden = true;
+  frame.removeAttribute('src');
 }
 
 function extractToken() {
   const url = new URL(window.location.href);
-  // *.acons.space: пропуск портала ?p= (приоритетнее всего), затем ссылка подрядчика ?t=,
-  // затем сохранённый пропуск, затем сохранённый токен
+  // На портальном адресе используем только пропуск Паркинга.
   if (PORTAL_MODE) {
     const p = url.searchParams.get('p');
     if (p) {
@@ -858,14 +937,11 @@ function extractToken() {
       state.pass = p;
       return p;
     }
-    if (url.searchParams.get('t')) {
-      forgetPass(); // открыта ссылка подрядчика — работаем по ней
-    } else {
-      let saved = null;
-      try { saved = localStorage.getItem(STORAGE_PASS); } catch (e) {}
-      if (saved && passUsable(saved)) { state.pass = saved; return saved; }
-      if (saved) forgetPass();
-    }
+    let saved = null;
+    try { saved = localStorage.getItem(STORAGE_PASS); } catch (e) {}
+    if (saved && passUsable(saved)) { state.pass = saved; return saved; }
+    if (saved) forgetPass();
+    return null;
   }
   let fromUrl = url.searchParams.get('t');
   // Fallback: если в URL не t=<token>, а опечатка ?=token или другой ключ —
@@ -887,9 +963,9 @@ function extractToken() {
 // Data loading
 // ============================================================================
 async function loadData(forceFresh) {
-  // Render from cache if available and !forceFresh
+  // Портал показывает разделы только после серверной проверки пропуска.
   const cacheKey = STORAGE_DATA_PREFIX + storeId();
-  const cached = localStorage.getItem(cacheKey);
+  const cached = state.pass ? null : localStorage.getItem(cacheKey);
   if (cached && !forceFresh) {
     try {
       const parsed = JSON.parse(cached);
@@ -922,6 +998,7 @@ async function loadData(forceFresh) {
         localStorage.removeItem(cacheKey);
         // Пропуск портала не принят (срок, роль в Паркинге снята) — за новым на портал
         if (state.pass) {
+          closeParkingSections();
           forgetPass();
           if (goPortal()) return;
           showDenied('Вход через портал не принят: у вашей учётной записи нет роли в Паркинге.');
@@ -935,6 +1012,10 @@ async function loadData(forceFresh) {
     }
 
     applyFreshData(data);
+    if (state.pass && !document.body.dataset.parkingSection) {
+      document.getElementById('parkingSections').hidden = false;
+      selectParkingSection('plan');
+    }
     try { localStorage.setItem(cacheKey, JSON.stringify(state.data)); } catch (e) { /* квота */ }
     renderApp();
     restoreQueue();
@@ -1010,7 +1091,7 @@ function renderApp() {
   renderWorkTabs();
   renderMatrix();
   updateProgress();
-  maybeShowChangelog();
+  if (!document.body.dataset.parkingSection) maybeShowChangelog();
 }
 
 function maybeShowChangelog() {
@@ -1747,12 +1828,16 @@ function persistQueue() {
   if (!state.token) return;
   try {
     const key = STORAGE_QUEUE_PREFIX + storeId();
-    if (markQueue.length === 0 && equipQueue.length === 0) {
+    // Старые отметки отделки остаются в очереди прежней версии. Здесь сохраняем только монтаж.
+    const marks = state.pass
+      ? (JSON.parse(localStorage.getItem(key) || 'null')?.m || [])
+      : markQueue.map(x => ({ a: x.action, n: x.num, w: x.idRaboty }));
+    if (marks.length === 0 && equipQueue.length === 0) {
       localStorage.removeItem(key);
       return;
     }
     localStorage.setItem(key, JSON.stringify({
-      m: markQueue.map(x => ({ a: x.action, n: x.num, w: x.idRaboty })),
+      m: marks,
       e: equipQueue.map(q => ({ n: q.num, w: q.work, p: q.pct }))
     }));
   } catch (e) { /* квота — игнор */ }
@@ -1766,7 +1851,7 @@ function restoreQueue() {
   try { saved = JSON.parse(localStorage.getItem(STORAGE_QUEUE_PREFIX + storeId()) || 'null'); } catch (e) {}
   if (!saved) return;
   let n = 0;
-  for (const x of (saved.m || [])) {
+  for (const x of (state.pass ? [] : (saved.m || []))) {
     if (markQueue.find(q => q.num === x.n && q.idRaboty === x.w)) continue;
     if (!state.data.rooms.find(r => r.num === x.n)) continue;
     if (x.a === 'set') setMark(x.n, x.w); else clearMark(x.n, x.w);
@@ -2181,14 +2266,19 @@ function buildAnalyticsPivot() {
 }
 
 function renderAnalytics() {
+  const equipBlockHtml = '<div id="equipStatsBlock" class="analytics-equip"><div class="analytics-empty">Сводка по монтажу оборудования загружается...</div></div>';
+  const body = document.getElementById('analyticsBody');
+  if (document.body.dataset.parkingSection === 'tech') {
+    document.getElementById('analyticsSubtitle').textContent = 'Готовность монтажа оборудования';
+    body.innerHTML = equipBlockHtml;
+    fillEquipStats();
+    return;
+  }
   const data = buildAnalyticsPivot();
 
   const scope = data.contractorFilter ? 'Подрядчик: ' + data.contractorFilter : 'Все подрядчики';
   document.getElementById('analyticsSubtitle').textContent = 'Объёмы по работам и месяцам · ' + scope;
 
-  const equipBlockHtml = '<div id="equipStatsBlock" class="analytics-equip"><div class="analytics-empty">Сводка по монтажу оборудования загружается...</div></div>';
-
-  const body = document.getElementById('analyticsBody');
   if (data.workMap.size === 0) {
     body.innerHTML = equipBlockHtml + '<div class="analytics-empty">Пока нет назначенных работ.</div>';
     fillEquipStats();
@@ -2405,7 +2495,7 @@ function renderPopup(room) {
       <div><span class="label">Захватка</span><br>${escapeHtml(room.zahvatka || '—')}</div>
       <div><span class="label">Тип (КС)</span><br>${escapeHtml(room.ks || '—')}</div>
     </div>
-    <div class="popup-works">
+    <div class="popup-works"${document.body.dataset.parkingSection === 'tech' ? ' hidden' : ''}>
       <h3>Работы</h3>
       ${assignedWorks.length === 0 ? '<div style="color:#9CA3AF;padding:10px">Назначений нет</div>' : ''}
       ${assignedWorks.map(w => {
@@ -2440,7 +2530,7 @@ function renderPopup(room) {
   popup.innerHTML = popupHtml;
 
   // Bind clicks for editable rows
-  popup.querySelectorAll('.popup-work-row').forEach(rowEl => {
+  popup.querySelectorAll('.popup-works:not([hidden]) .popup-work-row').forEach(rowEl => {
     if (rowEl.classList.contains('read-only')) return;
     rowEl.addEventListener('click', () => {
       const wid = rowEl.dataset.wid;
@@ -2602,6 +2692,8 @@ function showError(msg) {
 // UI bindings
 // ============================================================================
 function bindUI() {
+  document.getElementById('parkingPlanBtn').addEventListener('click', () => selectParkingSection('plan'));
+  document.getElementById('parkingTechBtn').addEventListener('click', () => selectParkingSection('tech'));
   document.getElementById('markModeBtn').addEventListener('click', () => {
     state.markMode = !state.markMode;
     document.getElementById('markModeBtn').classList.toggle('active', state.markMode);
@@ -2676,7 +2768,7 @@ function bindUI() {
     state.filters.searchNum = '';
     state.filters.searchName = '';
     state.filters.hideDone = false;
-    state.filters.techOnly = false;
+    state.filters.techOnly = !!document.body.dataset.parkingSection;
     state.filters.techType = '';
     state.selected.clear();
     document.getElementById('filterTip').value = '';
