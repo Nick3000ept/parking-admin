@@ -18,11 +18,18 @@ body.mark-mode-active .header { background: #047857; transition: background 0.2s
 }
 .parking-sections[hidden], .parking-plan[hidden] { display: none; }
 .parking-sections .portal-home {
-  display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 6px;
-  border: 1px solid #c8ccd6; background: #f5f6f8; color: #5a6070;
-  font-size: 11px; font-weight: 500; text-decoration: none; white-space: nowrap;
+  --dark: #1b2432; --dark-h: #273245; --acc: #2563eb; --panel: #fff;
+  display: inline-flex; align-items: center; gap: 10px;
+  height: 40px; padding: 0 14px 0 8px; border-radius: 8px;
+  background: var(--dark); color: var(--panel);
+  font-size: 16px; font-weight: 600; text-decoration: none; white-space: nowrap;
 }
-.parking-sections .portal-home:hover { border-color: #2563eb; color: #2563eb; }
+.parking-sections .portal-home .mark {
+  display: grid; place-items: center; width: 28px; height: 28px;
+  background: var(--acc); border-radius: 7px; font-size: 15px; font-weight: 700;
+}
+.parking-sections .portal-home:hover { background: var(--dark-h); }
+.parking-sections .portal-home:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 .parking-plan-error { padding: 24px; }
 .parking-sections strong { font-size: 16px; }
 .parking-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 8px; background: #eef2f7; }
@@ -151,7 +158,11 @@ body.has-selection .save-marks-btn { bottom: 110px; }
   z-index: 60; font-size: 13px;
 }
 .selection-panel.show { display: flex; }
-.selection-panel #selectionText { font-weight: 600; flex-shrink: 0; }
+.selection-panel #selectionText {
+  display: grid; grid-template-columns: auto auto; gap: 4px 16px; flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.selection-panel #selectionText b { text-align: right; }
 .selection-panel .selection-tags {
   display: flex; flex-wrap: wrap; gap: 4px;
   max-height: 76px; overflow-y: auto; flex: 1; min-width: 0;
@@ -593,7 +604,7 @@ body[data-parking-section="tech"] #stateEmpty { top: 56px; }
 <body>
 
 <nav id="parkingSections" class="parking-sections" aria-label="Разделы Паркинга" hidden>
-  <a class="portal-home" href="https://acons.space/" title="Вернуться к списку инструментов">← Портал acons.space</a>
+  <a class="portal-home" href="https://acons.space/" title="Вернуться к списку инструментов"><span class="mark" aria-hidden="true">А</span>Портал Аконс</a>
   <strong>Паркинг СБ3</strong>
   <div class="parking-tabs">
     <button type="button" id="parkingPlanBtn" aria-pressed="false" aria-controls="parkingPlan">Визуал</button>
@@ -1345,9 +1356,10 @@ function updateSelectionInfo() {
     if (!room) return;
     totalArea += roomAreaFor(room, work);
   });
-  const areaStr = totalArea.toFixed(2).replace('.', ',');
-  const areaWord = isWallWork(work) ? 'площадь стен' : 'общая площадь';
-  txt.textContent = `Выбрано: ${state.selected.size} помещений · ${areaWord} ${areaStr} м²`;
+  const areaStr = Math.round(totalArea).toLocaleString('ru-RU');
+  txt.innerHTML = `
+    <span>Выбрано помещений</span><b>${state.selected.size}</b>
+    <span>${areaLabelFor(work)}</span><b>${areaStr} м²</b>`;
 
   // Теги выбранных, отсортированные
   const sorted = sortRoomNums(Array.from(state.selected));
