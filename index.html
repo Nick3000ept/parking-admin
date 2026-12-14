@@ -219,6 +219,17 @@ body.has-selection { padding-bottom: 100px; }
   font-size: 12px; min-width: 160px;
   background: rgba(255,255,255,0.08); color: #fff;
 }
+  #filterContractor {
+    --panel:#fff; --text:#101828; --border2:#d0d5dd; --r:8px; --h:40px;
+    --acc:#2563eb; --acc-h:#1d4ed8; --acc-soft:#eaf0ff; --acc-line:#b9ccf9;
+    --shadow-sm:0 1px 2px rgba(16,24,40,.06); --ring:0 0 0 3px rgba(37,99,235,.2);
+    max-width:280px; box-sizing:border-box; text-overflow:ellipsis;
+  }
+  #filterContractor{font-family:inherit;font-size:14px;line-height:1.4;color:var(--text);height:var(--h);padding:0 12px;background:var(--panel);border:1px solid var(--border2);border-radius:var(--r);width:100%;box-shadow:var(--shadow-sm);transition:border-color .12s,box-shadow .12s}
+  #filterContractor{appearance:none;-webkit-appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;cursor:pointer}
+  #filterContractor:hover{border-color:#b8c0cc}
+  #filterContractor:focus{outline:none;border-color:var(--acc);box-shadow:var(--ring)}
+  #filterContractor.set{background-color:var(--acc-soft);border-color:var(--acc-line);color:var(--acc-h);font-weight:500}
 .filters select option { background: #1F2937; color: #fff; }
 .filters .toggle-row { display: flex; gap: 14px; align-items: center; font-size: 12px; }
 .toggle { display: flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
@@ -635,10 +646,9 @@ body[data-parking-section="tech"] #stateEmpty { top: 56px; }
 
   <div class="filters-row">
     <div class="filter-group" id="filterContractorGroup" style="display:none">
-      <div class="group-label">Подрядчик</div>
       <div class="group-content">
-        <select id="filterContractor">
-          <option value="">— Все подрядчики —</option>
+        <select id="filterContractor" aria-label="Подрядчик">
+          <option value="">Все подрядчики</option>
         </select>
       </div>
     </div>
@@ -1155,37 +1165,43 @@ function renderFilters() {
     tipSel.appendChild(o);
   });
 
-  // Фильтр по подрядчику — только для admin/viewer
   const u = state.data.user;
-  const seesAll = u.isAdmin || u.isViewer;
-  const contractorGroup = document.getElementById('filterContractorGroup');
-  const contractorDivider = document.getElementById('filterContractorDivider');
-  if (seesAll) {
-    contractorGroup.style.display = '';
-    contractorDivider.style.display = '';
-    const contractorSel = document.getElementById('filterContractor');
-    const currentContractor = state.filters.contractor;
-    // Уникальные подрядчики из всех назначений
-    const contractorsSet = new Set();
-    for (const num in state.data.assignments) {
-      for (const wid in state.data.assignments[num]) {
-        const sp = state.data.assignments[num][wid].sp;
-        if (sp) contractorsSet.add(sp);
+  const tech = state.filters.techOnly;
+  const show = u.isAdmin || u.isViewer || (tech && (u.isTech || u.companies?.length > 1));
+  document.getElementById('filterContractorGroup').style.display = show ? '' : 'none';
+  document.getElementById('filterContractorDivider').style.display = show ? '' : 'none';
+  const names = new Set();
+  if (show) {
+    for (const room of rooms) {
+      if (tech && room.tip_panel !== 'Тех помещения') continue;
+      const rows = tech ? state.data.equip?.[room.num]?.works || []
+                        : Object.values(state.data.assignments[room.num] || {});
+      for (const row of rows) {
+        if (row.sp && (!u.companies || ownsParkingWork(row.sp))) names.add(row.sp);
       }
     }
-    contractorSel.innerHTML = '<option value="">— Все подрядчики —</option>';
-    Array.from(contractorsSet).sort().forEach(c => {
-      const o = document.createElement('option');
-      o.value = c;
-      o.textContent = c;
-      if (c === currentContractor) o.selected = true;
-      contractorSel.appendChild(o);
-    });
-  } else {
-    contractorGroup.style.display = 'none';
-    contractorDivider.style.display = 'none';
   }
+  const select = document.getElementById('filterContractor');
+  select.replaceChildren(new Option('Все подрядчики', ''));
+  for (const name of [...names].sort((a,b) => a.localeCompare(b, 'ru'))) {
+    select.add(new Option(name, name));
+  }
+  if (!names.has(state.filters.contractor)) state.filters.contractor = '';
+  select.value = state.filters.contractor;
+  syncContractorStyle(select);
+}
 
+function syncContractorStyle(select) {
+  select.classList.toggle('set', !!select.value);
+  select.title = select.value || 'Все подрядчики';
+}
+
+// Для сохранения процента нужен индекс в исходном списке помещения.
+function visibleEquipment(num) {
+  const company = state.filters.techOnly && state.filters.contractor;
+  const works = state.data.equip?.[num]?.works || [];
+  return works.map((work, idx) => ({work, idx}))
+    .filter(({work}) => !company || work.sp === company);
 }
 
 function renderWorkTabs() {
@@ -1259,7 +1275,8 @@ function renderTechTypeTabs(tabsEl) {
   state.data.rooms.forEach(r => {
     if (r.tip_panel !== 'Тех помещения') return;
     const cat = roomTechCategory(r.name);
-    counts[cat] = (counts[cat] || 0) + 1;
+    counts[cat] ??= 0;
+    if (!state.filters.contractor || visibleEquipment(r.num).length) counts[cat]++;
   });
 
   tabsEl.innerHTML = '';
@@ -1273,7 +1290,7 @@ function renderTechTypeTabs(tabsEl) {
   // Порядок — как в TECH_CATEGORIES, «Прочие» в конце
   const order = TECH_CATEGORIES.map(c => c[1]).concat(['Прочие']);
   order.forEach(cat => {
-    if (!counts[cat]) return;
+    if (counts[cat] === undefined) return;
     const btn = document.createElement('button');
     btn.className = 'work-tab' + (current === cat ? ' active' : '');
     btn.textContent = cat + ' · ' + counts[cat];
@@ -1489,11 +1506,10 @@ function buildCard(room) {
   // Режим «Тех помещения»: работы монтажа с процентами прямо на карточке,
   // без галочек по отделке (нейтральный фон). Клик по карточке — попап.
   if (state.filters.techOnly) {
-    const eq = state.data.equip && state.data.equip[room.num];
-    const eqWorks = (eq && eq.works) || [];
+    const eqWorks = visibleEquipment(room.num);
     if (eqWorks.length) {
       card.classList.add('tech');
-      eqWorks.forEach((w, idx) => {
+      eqWorks.forEach(({work: w, idx}) => {
         const line = document.createElement('div');
         line.className = 'eq-line' + (w.pct >= 100 ? ' eq-done' : (w.pct > 0 ? ' eq-prog' : ''));
         line.title = w.work + (w.sp ? ' · ' + w.sp : ' · подрядчик не назначен') +
@@ -1656,6 +1672,8 @@ function matchesFilters(room) {
     if (!hasMine) return false;
   }
 
+  if (f.techOnly) return !f.contractor || visibleEquipment(room.num).length > 0;
+
   // Для admin/viewer: если выбран подрядчик в фильтре — отображаем только помещения с его назначениями
   if (seesAll && f.contractor) {
     if (f.work) {
@@ -1702,7 +1720,10 @@ function updateProgress() {
     totalArea += area;
 
     let isDone = false;
-    if (work) {
+    if (state.filters.techOnly) {
+      const equipment = visibleEquipment(r.num);
+      isDone = equipment.length > 0 && equipment.every(({work}) => work.pct >= 100);
+    } else if (work) {
       const a = wks[work];
       if (a && a.sp && a.date && (focusName ? a.sp === focusName : true)) isDone = true;
     } else {
@@ -2230,7 +2251,7 @@ function dateToYm(dateStr) {
 // подрядчика в фильтрах — считаем только его.
 function buildAnalyticsPivot() {
   const user = state.data.user;
-  const contractorFilter = (user.isAdmin || user.isViewer) ? state.filters.contractor : '';
+  const contractorFilter = !state.filters.techOnly && (user.isAdmin || user.isViewer) ? state.filters.contractor : '';
   const monthsSet = new Set();
   const workMap = new Map(); // id_raboty -> { months: Map(ym->{count,area}), doneTotal, assignedTotal, byContractor: Map(sp->{months, doneTotal, assignedTotal}) }
 
@@ -2462,14 +2483,13 @@ function renderPopup(room) {
 
   // Блок «Монтаж оборудования» — только у помещений, чьи работы есть в листе
   // Монтаж_оборудования (одна строка листа = одна работа)
-  const equipEntry = state.data.equip ? state.data.equip[room.num] : null;
-  const equipWorks = (equipEntry && equipEntry.works) || [];
+  const equipWorks = visibleEquipment(room.num);
   let equipHtml = '';
   if (equipWorks.length) {
     equipHtml = `
       <div class="popup-works">
         <h3>Монтаж оборудования</h3>
-        ${equipWorks.map((w, idx) => {
+        ${equipWorks.map(({work: w, idx}) => {
           const canEdit = !isViewer && (isAdmin || isTech || ownsParkingWork(w.sp));
           const stClass = w.pct >= 100 ? 'st-done' : (w.pct > 0 ? 'st-progress' : '');
           return `
@@ -2667,6 +2687,7 @@ function changeEquip(num, idx, pct) {
   markPending(num, 'eq|' + w.work);
   refreshPopupIfOpen(num);
   refreshCard(num);
+  if (state.filters.techOnly) updateProgress();
   saveCache();
   updateSaveButton();
 }
@@ -2733,6 +2754,9 @@ function bindUI() {
 
   document.getElementById('filterContractor').addEventListener('change', e => {
     state.filters.contractor = e.target.value;
+    syncContractorStyle(e.target);
+    clearSelection();
+    if (state.filters.techOnly) renderWorkTabs();
     renderMatrix();
     updateProgress();
   });
@@ -2763,6 +2787,8 @@ function bindUI() {
     // выбранную работу сбрасываем, при выходе — сбрасываем категорию
     if (state.filters.techOnly) state.filters.work = '';
     else state.filters.techType = '';
+    state.filters.contractor = '';
+    renderFilters();
     renderWorkTabs();
     renderMatrix();
     updateProgress();
