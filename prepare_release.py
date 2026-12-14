@@ -1,4 +1,4 @@
-"""Собрать Паркинг с оригинальным планом из репозитория Влада."""
+"""Собрать Паркинг с планом Влада и подключением операций Аконса."""
 
 import argparse
 from pathlib import Path
@@ -21,7 +21,10 @@ def main():
     args.output.mkdir()
     plan_dir = args.output / "plan"
     plan_dir.mkdir()
-    (plan_dir / "index.html").write_bytes(plan_html)
+    plan_path = plan_dir / "index.html"
+    plan_path.write_bytes(plan_html)
+    patch = Path(__file__).with_name("visual-portal.patch")
+    subprocess.run(["patch", "--batch", "--forward", "--fuzz=0", str(plan_path), "-i", str(patch)], check=True)
     shutil.copyfile(Path(__file__).with_name("index.html"), args.output / "index.html")
     print(f"{args.output} — план этажей из коммита {revision}")
 

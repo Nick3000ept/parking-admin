@@ -1,0 +1,126 @@
+--- index.html
++++ index.html
+@@ -1533,5 +1533,5 @@
+   if (!canCommentNow()) return;
+   if (!overrides[roomId]) overrides[roomId] = {};
+-  if (!overrides[roomId][stageId]) overrides[roomId][stageId] = { done:false, date:'', comment:'' };
++  if (!overrides[roomId][stageId]) overrides[roomId][stageId] = { done:null, date:'', comment:'' };
+   overrides[roomId][stageId].comment = comment;
+   persistCommentRow(roomId, stageId, comment);
+@@ -2073,5 +2073,6 @@
+   if (metaBits.length) html += `<div class="menu-meta">${escapeHtml(metaBits.join(' · '))}</div>`;
+   if (room.manual){
+-    html += `<div class="manual-badge">Контур добавлен вручную · <button type="button" data-action="delete-manual">удалить контур</button></div>`;
++    const showDelete = !PORTAL_MODE || canEditContours();
++    html += `<div class="manual-badge">Контур добавлен вручную${showDelete ? ' · <button type="button" data-action="delete-manual">удалить контур</button>' : ''}</div>`;
+   }
+
+@@ -2541,5 +2542,5 @@
+     const room = currentRooms().find(r => r.id === id);
+     if (!overrides[id]) overrides[id] = {};
+-    if (!overrides[id][stageId]) overrides[id][stageId] = { done:false, date:'', comment:'' };
++    if (!overrides[id][stageId]) overrides[id][stageId] = { done:null, date:'', comment:'' };
+     overrides[id][stageId].comment = comment;
+     persistCommentRow(id, stageId, comment);
+@@ -2667,4 +2668,16 @@
+   const id = assignInput.value.trim();
+   if (!id) { assignInput.focus(); return; }
++  if (PORTAL_MODE && (!ROOM_ID_RE.test(id) || !isSafeKey(id) || !isValidExterior(drawingPoints))){
++    assignPreview.textContent = 'Проверьте номер помещения и точки контура.';
++    assignInput.focus();
++    return;
++  }
++  if (PORTAL_MODE){
++    const previousFloor = Object.keys(manualRooms).find(floor => floor !== currentFloor && manualRooms[floor][id]);
++    if (previousFloor){
++      if (!confirm('Перенести этот ручной контур на текущий этаж?')) return;
++      delete manualRooms[previousFloor][id];
++    }
++  }
+   if (!manualRooms[currentFloor]) manualRooms[currentFloor] = {};
+   const exterior = drawingPoints.slice();
+@@ -3058,4 +3071,6 @@
+
+ // ---------- данные ----------
++const portalAssignmentRevisions = new Map();
++const portalRoomRevisions = new Map();
+ const portalRevisions = {};                      // 'помещение||этап' -> версия факта (непрозрачная) или null
+ const portalPairKey = (roomId, stageId) => roomId + '||' + stageId;
+@@ -3067,4 +3082,6 @@
+ function portalApplyLoad(d){
+   const ov = {}, asg = {}, mr = {}, rev = {};
++  portalAssignmentRevisions.clear();
++  portalRoomRevisions.clear();
+   (d && Array.isArray(d.facts) ? d.facts : []).forEach(f => {
+     if (!f || !isSafeKey(f.roomId) || !isSafeKey(f.stageId)) return;
+@@ -3079,4 +3096,5 @@
+     if (!a || !isSafeKey(a.roomId) || !isSafeKey(a.stageId)) return;
+     if (!asg[a.roomId]) asg[a.roomId] = {};
++    portalAssignmentRevisions.set(portalPairKey(a.roomId, a.stageId), a.revision ?? null);
+     asg[a.roomId][a.stageId] = typeof a.contractor === 'string' ? a.contractor : '';
+   });
+@@ -3088,4 +3106,5 @@
+     }
+     if (!mr[r.floor]) mr[r.floor] = {};
++    portalRoomRevisions.set(r.roomId, r.revision ?? null);
+     mr[r.floor][r.roomId] = { exterior: r.exterior, created_by: null };
+   });
+@@ -3199,6 +3218,5 @@
+ }
+
+-// Ниже — операции, которых нет в согласованном контракте. Пока PORTAL_CAPS их не включает, они не вызываются
+-// (кнопки скрыты), форматы запросов подготовлены по предложению в reply_to_acons.md.
++// Эти операции включаются по возможностям, объявленным сервером Аконса.
+ function portalWriteComment(roomId, stageId, comment){
+   if (!PORTAL_CAPS.comments){ console.warn('Комментарии через API Аконса не подключены'); return; }
+@@ -3210,10 +3228,12 @@
+   if (!PORTAL_CAPS.assignments){ console.warn('Назначение подрядчиков через API Аконса не подключено'); return; }
+   return portalWriteOp('подрядчик', roomId, stageId,
+-    () => ({ action: 'assignment.set', roomId, stageId, contractor: contractor || null }),
++    () => ({ action: 'assignment.set', roomId, stageId, contractor: contractor || null,
++      expectedRevision: portalAssignmentRevisions.get(portalPairKey(roomId, stageId)) ?? null }),
+     a => {
+       if (!a || !isSafeKey(a.roomId) || !isSafeKey(a.stageId)) return;
++      portalAssignmentRevisions.set(portalPairKey(a.roomId, a.stageId), a.revision);
+       if (!assignments[a.roomId]) assignments[a.roomId] = {};
+-      if (a.contractor) assignments[a.roomId][a.stageId] = String(a.contractor);
+-      else delete assignments[a.roomId][a.stageId];
++      assignments[a.roomId][a.stageId] = a.contractor || '';
++      rebuildContractorDatalist();
+     });
+ }
+@@ -3221,10 +3241,15 @@
+ function portalSaveManualRoom(roomId, floor, exterior){
+   if (!PORTAL_CAPS.manualRooms){ console.warn('Ручные контуры через API Аконса не подключены'); return; }
+-  return portalWriteOp('контур помещения', roomId, null, () => ({ action: 'manualroom.save', roomId, floor, exterior }), null);
++  return portalWriteOp('контур помещения', roomId, null,
++    () => ({ action: 'manualroom.save', roomId, floor, exterior,
++      expectedRevision: portalRoomRevisions.get(roomId) ?? null }),
++    room => portalRoomRevisions.set(roomId, room.revision));
+ }
+
+ function portalDeleteManualRoom(roomId){
+   if (!PORTAL_CAPS.manualRooms){ console.warn('Ручные контуры через API Аконса не подключены'); return; }
+-  return portalWriteOp('удаление контура', roomId, null, () => ({ action: 'manualroom.delete', roomId }), null);
++  return portalWriteOp('удаление контура', roomId, null,
++    () => ({ action: 'manualroom.delete', roomId, expectedRevision: portalRoomRevisions.get(roomId) ?? null }),
++    () => portalRoomRevisions.delete(roomId));
+ }
+
+@@ -3271,8 +3296,9 @@
+   showPortalGate('loading');
+
+-  let profile, data;
++  let profile, data, capabilities;
+   try {
+     const me = await portalCall('me');
+     profile = portalProfileFromMe(me);
++    capabilities = me?.capabilities;
+     if (!profile){ showPortalGate('forbidden'); return; }
+     data = await portalCall('load');
+@@ -3283,4 +3309,5 @@
+
+   portalApplyLoad(data);
++  Object.keys(PORTAL_CAPS).forEach(key => { PORTAL_CAPS[key] = capabilities?.[key] === true; });
+   currentProfile = profile;
+   document.getElementById('userEmail').textContent = profile.name;
