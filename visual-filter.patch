@@ -118,7 +118,7 @@
 +    </div>
      <div class="global-summary-panel hidden" id="globalSummaryPanel"></div>
      <div class="layer-toggle">
-@@ -1225,14 +1256,75 @@
+@@ -1225,14 +1256,78 @@
  }
 
 -// Список помещений текущего этажа с учётом фильтра по типу (для легенды/прогресса/сводки)
@@ -167,7 +167,7 @@
 +  renderStageFilter();
 +}
 +
-+// По всем этажам учитываем только подрядчика. На плане дополнительно уточняем вид работ.
++// Назначения подрядчика на всех этажах. Вид работ уточняется на плане.
 +function contractorStages(room){
 +  const stages = effectiveStages(room);
 +  return currentContractor
@@ -181,9 +181,12 @@
 +    ? stages.filter(s => s.id === currentStageFilter) : stages;
 +}
 +
++function matchesRoomType(room){
++  return currentNameFilter === 'all' || roomTypeName(room) === currentNameFilter;
++}
++
 +function matchesRoomFilters(room){
-+  return (currentNameFilter === 'all' || roomTypeName(room) === currentNameFilter) &&
-+    (!currentContractor || visibleStages(room).length > 0);
++  return matchesRoomType(room) && (!currentContractor || visibleStages(room).length > 0);
 +}
 +
  function filteredRooms(){
@@ -199,20 +202,20 @@
 +  const stages = visibleStages(room);
    const s = stages.find(x => x.id === stageId);
    if (!s || !s.applicable) return null; // не применимо к этому помещению
-@@ -1305,6 +1397,4 @@
+@@ -1305,6 +1400,4 @@
      resynced = results.every(Boolean);
    } catch (e){ resynced = false; }
 -  renderUnmatched();
 -  renderManualList();
    rebuildNameFilterOptions();
    renderAll();
-@@ -1451,4 +1541,5 @@
+@@ -1451,4 +1544,5 @@
  // назначений) для автодополнения в полях редактирования
  function rebuildContractorDatalist(){
 +  rebuildNameFilterOptions();
    const dl = document.getElementById('contractorDatalist');
    if (!dl) return;
-@@ -1672,6 +1763,5 @@
+@@ -1672,6 +1766,5 @@
  }
 
 -function effectivePercent(room){
@@ -220,7 +223,14 @@
 +function effectivePercent(room, stages = effectiveStages(room)){
    const applicable = stages.filter(s => s.applicable);
    if (!applicable.length) return null;
-@@ -1714,8 +1804,8 @@
+@@ -1688,5 +1781,5 @@
+
+ function fmtArea(n){
+-  return n.toLocaleString('ru-RU', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
++  return n.toLocaleString('ru-RU', { maximumFractionDigits: 0 });
+ }
+
+@@ -1714,8 +1807,8 @@
      titleEl.textContent = 'Сводка' + filterTitleSuffix();
      categories = PERCENT_BUCKETS.map(bucket => {
 -      const matched = rooms.filter(r => bucketOf(effectivePercent(r))?.id === bucket.id);
@@ -231,7 +241,7 @@
 +    const noData = rooms.filter(r => effectivePercent(r, visibleStages(r)) === null);
      if (noData.length){
        categories.push({ color: NO_DATA_COLOR, label: 'Нет данных в таблице', count: noData.length, area: noData.reduce((s,r)=>s+roomArea(r),0) });
-@@ -1724,5 +1814,6 @@
+@@ -1724,5 +1817,6 @@
      const stageDef = STAGE_ORDER.find(s => s.id === currentStageFilter);
      titleEl.textContent = (stageDef ? stageDef.label : 'Вид работ') + (currentNameFilter !== 'all' ? ' · ' + currentNameFilter : '');
 -    categories = ['done','pending','unassigned'].map(key => {
@@ -239,7 +249,7 @@
 +    categories = statuses.map(key => {
        const matched = rooms.filter(r => stageFilterStatus(r, currentStageFilter) === key);
        return { color: STAGE_STATUS_COLORS[key].color, label: STAGE_STATUS_COLORS[key].label, count: matched.length, area: matched.reduce((s,r)=>s+roomArea(r),0) };
-@@ -1752,43 +1843,36 @@
+@@ -1752,43 +1846,38 @@
  }
 
 -// ---------- глобальная сводка: по всем этажам сразу, без учёта текущих фильтров ----------
@@ -258,16 +268,7 @@
 -      if (p != null && p >= 100){ overallDone++; overallDoneArea += area; }
 -    });
 -  });
-+function* reportRooms(){
-+  for (const floor of Object.keys(FLOORS_DATA)){
-+    for (const room of roomsForFloor(floor)){
-+      const stages = contractorStages(room);
-+      if (currentContractor && !stages.length) continue;
-+      yield { floor, room, stages };
-+    }
-+  }
-+}
-
+-
 -  const stageRows = STAGE_ORDER.map(def => {
 -    let total = 0, totalArea = 0, done = 0, doneArea = 0;
 -    allFloors.forEach(floor => {
@@ -285,6 +286,21 @@
 -      notDone: total - done, notDoneArea: totalArea - doneArea,
 -    };
 -  });
++function* reportRooms(){
++  for (const floor of Object.keys(FLOORS_DATA)){
++    for (const room of roomsForFloor(floor)){
++      const stages = contractorStages(room);
++      if (currentContractor && !stages.length) continue;
++      yield { floor, room, stages };
++    }
++  }
++}
+
+-  return {
+-    overall: { total: overallCount, totalArea: overallArea, done: overallDone, doneArea: overallDoneArea,
+-               notDone: overallCount - overallDone, notDoneArea: overallArea - overallDoneArea },
+-    stages: stageRows,
+-  };
 +function computeGlobalSummary(){
 +  const totals = () => ({total:0, totalArea:0, done:0, doneArea:0, notDone:0, notDoneArea:0});
 +  function add(row, area, done){
@@ -293,39 +309,40 @@
 +    if (done){ row.done++; row.doneArea += area; }
 +    else { row.notDone++; row.notDoneArea += area; }
 +  }
-
--  return {
--    overall: { total: overallCount, totalArea: overallArea, done: overallDone, doneArea: overallDoneArea,
--               notDone: overallCount - overallDone, notDoneArea: overallArea - overallDoneArea },
--    stages: stageRows,
--  };
++
 +  const overall = totals();
 +  const byStage = new Map(contractorWorkTypes().map(def => [def.id, {label:def.label, ...totals()}]));
 +  for (const {room, stages} of reportRooms()){
++    if (!matchesRoomType(room)) continue;
 +    const area = roomArea(room);
 +    add(overall, area, effectivePercent(room, stages) === 100);
 +    for (const stage of stages){
 +      if (stage.applicable) add(byStage.get(stage.id), area, stage.done);
 +    }
 +  }
-+  return {overall, stages:[...byStage.values()]};
++  const stages = [...byStage.values()].filter(row => row.total > 0);
++  return {overall, stages};
  }
 
-@@ -1802,5 +1886,6 @@
+@@ -1802,7 +1891,9 @@
 
    const g = computeGlobalSummary();
 -  let html = `<h3>Общая сводка по всем этажам</h3><div class="gs-table">`;
-+  const scope = currentContractor ? ' · ' + escapeHtml(currentContractor) : '';
++  const scope = [currentContractor, currentNameFilter === 'all' ? '' : currentNameFilter]
++    .filter(Boolean).map(value => ' · ' + escapeHtml(value)).join('');
 +  let html = `<h3>Общая сводка по всем этажам${scope}</h3><div class="gs-table">`;
    html += `<div class="gs-head" style="text-align:left;">Вид работ</div><div class="gs-head">Всего</div><div class="gs-head">Готово</div><div class="gs-head">Не готово</div>`;
-   html += `<div class="gs-row-label gs-strong">Все помещения</div>
-@@ -1822,4 +1907,5 @@
+-  html += `<div class="gs-row-label gs-strong">Все помещения</div>
++  html += `<div class="gs-row-label gs-strong">${currentNameFilter === 'all' ? 'Все помещения' : 'Всего помещений'}</div>
+     <div class="gs-cell">${fmtCell(g.overall.total, g.overall.totalArea)}</div>
+     <div class="gs-cell">${fmtCell(g.overall.done, g.overall.doneArea)}</div>
+@@ -1822,4 +1913,5 @@
  document.getElementById('globalSummaryBtn').addEventListener('click', () => {
    globalSummaryOpen = !globalSummaryOpen;
 +  document.getElementById('globalSummaryBtn').setAttribute('aria-expanded', String(globalSummaryOpen));
    document.getElementById('globalSummaryBtn').classList.toggle('active', globalSummaryOpen);
    renderGlobalSummary();
-@@ -1948,5 +2034,6 @@
+@@ -1948,5 +2040,6 @@
  function renderRooms(){
    roomsLayer.innerHTML = '';
 -  currentRooms().forEach(room => {
@@ -333,7 +350,7 @@
 +  rooms.forEach(room => {
      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 
-@@ -1958,7 +2045,7 @@
+@@ -1958,7 +2051,7 @@
      let fillColor, tooltipStatus;
      if (currentStageFilter === 'all'){
 -      const bucket = bucketOf(effectivePercent(room));
@@ -343,14 +360,14 @@
 -      const effPct = effectivePercent(room);
        tooltipStatus = effPct != null ? ' · ' + effPct + '%' : '';
      } else {
-@@ -1974,5 +2061,5 @@
+@@ -1974,5 +2067,5 @@
      if (room.manual) cls += ' manual-added';
      if (room.id === selectedRoomId || selectedIds.has(room.id)) cls += ' selected';
 -    const isDimmed = highlightId ? (room.id !== highlightId) : (currentNameFilter !== 'all' && roomTypeName(room) !== currentNameFilter);
 +    const isDimmed = highlightId ? room.id !== highlightId : (!currentContractor && !matchesRoomFilters(room));
      if (isDimmed) cls += ' dim';
      path.setAttribute('class', cls);
-@@ -2018,7 +2105,12 @@
+@@ -2018,7 +2111,12 @@
    const rooms = filteredRooms();
    const total = rooms.length;
 +  if (currentContractor && !total){
@@ -364,7 +381,7 @@
 +    const done = rooms.filter(r => (effectivePercent(r, visibleStages(r)) ?? 0) >= 100).length;
      const pct = total ? Math.round((done / total) * 100) : 0;
      progressFill.style.width = pct + '%';
-@@ -2038,5 +2130,7 @@
+@@ -2038,5 +2136,7 @@
  function renderUnmatched(){
    unmatchedList.innerHTML = '';
 -  currentUnassignedIds().forEach(id => {
@@ -373,28 +390,28 @@
 +  ids.forEach(id => {
      const tag = document.createElement('div');
      tag.className = 'unmatched-tag';
-@@ -2078,5 +2172,5 @@
+@@ -2078,5 +2178,5 @@
    }
 
 -  const stages = effectiveStages(room);
 +  const stages = visibleStages(room);
    const applicableStages = stages.filter(s => s.applicable);
 
-@@ -2109,5 +2203,5 @@
+@@ -2109,5 +2209,5 @@
      });
      html += `</div>`;
 -    const pct = effectivePercent(room);
 +    const pct = effectivePercent(room, stages);
      if (pct != null){
        html += `<div class="percent-line"><span>Готовность</span><span>${pct}%</span></div>`;
-@@ -2148,6 +2242,4 @@
+@@ -2148,6 +2248,4 @@
      closeMenu();
      rebuildNameFilterOptions();
 -    renderUnmatched();
 -    renderManualList();
      renderAll();
      return;
-@@ -2165,7 +2257,5 @@
+@@ -2165,7 +2263,5 @@
 
    const room = currentRooms().find(r => r.id === roomId);
 -  renderRooms();
@@ -403,7 +420,7 @@
 +  renderAll();
    reopenMenuInPlace(room);
  });
-@@ -2179,7 +2269,5 @@
+@@ -2179,7 +2275,5 @@
      setStageDate(roomId, stageId, dateInput.value);
      const room = currentRooms().find(r => r.id === roomId);
 -    renderRooms();
@@ -412,7 +429,7 @@
 +    renderAll();
      reopenMenuInPlace(room);
      return;
-@@ -2192,7 +2280,5 @@
+@@ -2192,7 +2286,5 @@
      setStageContractor(roomId, stageId, contractorInput.value.trim());
      const room = currentRooms().find(r => r.id === roomId);
 -    renderRooms();
@@ -421,7 +438,7 @@
 +    renderAll();
      reopenMenuInPlace(room);
      return;
-@@ -2211,4 +2297,10 @@
+@@ -2211,4 +2303,10 @@
  // Перерисовывает панель на прежнем месте (без пересчёта позиции под курсор)
  function reopenMenuInPlace(room){
 +  if (currentContractor && !matchesRoomFilters(room)){
@@ -432,21 +449,21 @@
 +  }
    const left = menu.style.left, top = menu.style.top;
    openMenu(room, { clientX: parseFloat(left), clientY: parseFloat(top) });
-@@ -2365,5 +2457,5 @@
+@@ -2365,5 +2463,5 @@
    const minY = Math.min(p1[1], p2[1]), maxY = Math.max(p1[1], p2[1]);
 
 -  const matches = currentRooms().filter(r => {
 +  const matches = (currentContractor ? filteredRooms() : currentRooms()).filter(r => {
      const xs = r.exterior.map(p => p[0]), ys = r.exterior.map(p => p[1]);
      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-@@ -2422,5 +2514,5 @@
+@@ -2422,5 +2520,5 @@
      const room = currentRooms().find(r => r.id === id);
      if (!room) return;
 -    const stages = effectiveStages(room);
 +    const stages = visibleStages(room);
      const s = stages.find(x => x.id === stageId);
      if (!s || !s.applicable) return;
-@@ -2455,9 +2547,9 @@
+@@ -2455,9 +2553,9 @@
    STAGE_ORDER.forEach(def => {
      const applicableRooms = rooms.filter(r => {
 -      const s = effectiveStages(r).find(x => x.id === def.id);
@@ -458,27 +475,27 @@
 +      const s = visibleStages(r).find(x => x.id === def.id);
        return canEditStage(s);
      }).length;
-@@ -2511,5 +2603,5 @@
+@@ -2511,5 +2609,5 @@
      const room = currentRooms().find(r => r.id === id);
      if (!room) return;
 -    const s = effectiveStages(room).find(x => x.id === stageId);
 +    const s = visibleStages(room).find(x => x.id === stageId);
      if (!s || !s.applicable) return;
      if (!assignments[id]) assignments[id] = {};
-@@ -2520,4 +2612,5 @@
+@@ -2520,4 +2618,5 @@
      }
    });
 +  if (currentContractor) selectedIds.clear();
    rebuildContractorDatalist();
    renderAll();
-@@ -2533,5 +2626,5 @@
+@@ -2533,5 +2632,5 @@
      const room = currentRooms().find(r => r.id === id);
      if (!room) return false;
 -    const s = effectiveStages(room).find(x => x.id === stageId);
 +    const s = visibleStages(room).find(x => x.id === stageId);
      return s && s.applicable;
    });
-@@ -2628,5 +2721,6 @@
+@@ -2628,5 +2727,6 @@
    const assigned = new Set(Object.keys(manualRoomsForFloor(currentFloor)));
    const alreadyReal = new Set(getFloorData().rooms.map(r => r.id));
 -  const filtered = getFloorData().unmatched.filter(id => !assigned.has(id) && !alreadyReal.has(id));
@@ -486,7 +503,7 @@
 +    (!currentContractor || matchesRoomFilters(buildManualRoomObject(id, []))));
    return [...new Set(filtered)]; // на случай, если один и тот же номер продублирован в самом списке
  }
-@@ -2656,8 +2750,9 @@
+@@ -2656,8 +2756,9 @@
  assignInput.addEventListener('input', () => {
    const id = assignInput.value.trim();
 -  const info = TABLE_INDEX[canonKey(id)];
@@ -498,48 +515,48 @@
 +    : (id && !matches ? 'Нет среди выбранных помещений' : id ? 'Нет в таблице — будет добавлено без данных о работах' : '');
  });
 
-@@ -2668,5 +2763,5 @@
+@@ -2668,5 +2769,5 @@
    if (!canEditContours()) return;
    const id = assignInput.value.trim();
 -  if (!id) { assignInput.focus(); return; }
 +  if (!id || (currentContractor && !matchesRoomFilters(buildManualRoomObject(id, [])))) { assignInput.focus(); return; }
    if (PORTAL_MODE && (!ROOM_ID_RE.test(id) || !isSafeKey(id) || !isValidExterior(drawingPoints))){
      assignPreview.textContent = 'Проверьте номер помещения и точки контура.';
-@@ -2688,6 +2783,4 @@
+@@ -2688,6 +2789,4 @@
    setDrawingMode(false);
    rebuildNameFilterOptions();
 -  renderUnmatched();
 -  renderManualList();
    renderAll();
  });
-@@ -2696,5 +2789,5 @@
+@@ -2696,5 +2795,5 @@
    const card = document.getElementById('manualCard');
    const listEl = document.getElementById('manualList');
 -  const entries = Object.keys(manualRoomsForFloor(currentFloor));
 +  const entries = currentRooms().filter(r => r.manual && (!currentContractor || matchesRoomFilters(r))).map(r => r.id);
    card.style.display = entries.length ? '' : 'none';
    listEl.innerHTML = '';
-@@ -2711,6 +2804,4 @@
+@@ -2711,6 +2810,4 @@
          deleteManualRoom(id);
          rebuildNameFilterOptions();
 -        renderUnmatched();
 -        renderManualList();
          renderAll();
        });
-@@ -2755,4 +2846,5 @@
+@@ -2755,4 +2852,5 @@
    for (const floor of floorsOrdered){
      for (const r of roomsForFloor(floor)){
 +      if (currentContractor && !matchesRoomFilters(r)) continue;
        const name = (r.tableName || r.name || '').toLowerCase();
        if (r.id.toLowerCase().includes(q) || name.includes(q)){
-@@ -2840,6 +2932,4 @@
+@@ -2840,6 +2938,4 @@
    renderWalls();
    renderAxis();
 -  renderUnmatched();
 -  renderManualList();
    rebuildNameFilterOptions();
    renderAll();
-@@ -2861,4 +2951,22 @@
+@@ -2861,4 +2957,22 @@
  if (!PORTAL_MODE) renderFloorToggle();
 
 +function applyPlanFilters(){
@@ -562,13 +579,13 @@
 +
  function setStageFilter(id){
    currentStageFilter = id;
-@@ -2866,4 +2974,5 @@
+@@ -2866,4 +2980,5 @@
      btn.classList.toggle('active', btn.dataset.stage === id);
    });
 +  if (currentContractor) return applyPlanFilters();
    renderRooms();
    renderProgress();
-@@ -2871,13 +2980,17 @@
+@@ -2871,13 +2986,17 @@
  }
 
 -const stageFilterEl = document.getElementById('stageFilter');
@@ -595,7 +612,7 @@
 +}
 
  // ---------- фильтр по типу помещения ("Наименование" из таблицы) ----------
-@@ -2885,8 +2998,17 @@
+@@ -2885,8 +3004,17 @@
 
  function rebuildNameFilterOptions(){
 -  const counts = {};
@@ -615,14 +632,14 @@
 +    }
    });
    const types = Object.keys(counts).sort((a,b) => counts[b] - counts[a]);
-@@ -2895,5 +3017,5 @@
+@@ -2895,5 +3023,5 @@
    const allOpt = document.createElement('option');
    allOpt.value = 'all';
 -  allOpt.textContent = `Все (${currentRooms().length})`;
 +  allOpt.textContent = `Все (${total})`;
    nameFilterEl.appendChild(allOpt);
 
-@@ -2905,10 +3027,15 @@
+@@ -2905,14 +3033,17 @@
    });
 
 -  nameFilterEl.value = counts[currentNameFilter] ? currentNameFilter : 'all';
@@ -638,8 +655,13 @@
    currentNameFilter = nameFilterEl.value;
 +  if (currentContractor) return applyPlanFilters();
    highlightId = null;
-   renderRooms();
-@@ -2928,28 +3055,23 @@
+-  renderRooms();
+-  renderProgress();
+-  renderSummary();
++  renderAll();
+ });
+
+@@ -2928,28 +3059,23 @@
 
  function buildCsv(){
 +  const workTypes = contractorWorkTypes();
@@ -683,7 +705,7 @@
 +  }
    return lines.join('\n');
  }
-@@ -3283,7 +3405,4 @@
+@@ -3283,7 +3409,4 @@
      const ok = await portalLoadShared();
      if (ok && portalSignature() !== before && !portalHasUnsavedInput()){
 -      renderUnmatched();
@@ -691,7 +713,7 @@
 -      rebuildNameFilterOptions();
        rebuildContractorDatalist();
        renderWalls();
-@@ -3351,7 +3470,4 @@
+@@ -3351,7 +3474,4 @@
    // В режиме портала данные уже получены и подтверждены сервером до открытия плана (см. initPortal)
    const loaded = PORTAL_MODE ? [true, true, true] : [await loadOverrides(), await loadAssignments(), await loadManualRooms()];
 -  renderUnmatched();
@@ -699,7 +721,7 @@
 -  rebuildNameFilterOptions();
    rebuildContractorDatalist();
    renderAll();
-@@ -3384,6 +3500,4 @@
+@@ -3384,6 +3504,4 @@
      .on('postgres_changes', { event: '*', schema: 'public', table: 'manual_rooms' }, () => {
        loadManualRooms().then(() => {
 -        renderUnmatched();
