@@ -70,6 +70,8 @@ def main():
     subprocess.run(["patch", "--batch", "--forward", "--fuzz=0", str(plan_path), "-i", str(access_patch)], check=True)
     filter_patch = Path(__file__).with_name('visual-filter.patch')
     subprocess.run(["patch", "--batch", "--forward", "--fuzz=0", str(plan_path), "-i", str(filter_patch)], check=True)
+    work_patch = Path(__file__).with_name('visual-work.patch')
+    subprocess.run(["patch", "--batch", "--forward", "--fuzz=0", str(plan_path), "-i", str(work_patch)], check=True)
     shutil.copyfile(Path(__file__).with_name("index.html"), args.output / "index.html")
     print(f"{args.output} — план этажей из коммита {revision}")
 

@@ -1,0 +1,493 @@
+--- plan/index.html
++++ plan/index.html
+@@ -813,4 +813,60 @@
+   }
+   button.reset:hover{ border-color:var(--ink-soft); color:var(--ink); }
++  /* Назначение работ в карточке и для выбранных помещений */
++  .work-btn, #workDialog, #workToast{
++    --panel2:#f7f8fa; --text:#101828; --text2:#344054; --muted:#667085;
++    --acc:#2563eb; --acc-h:#1d4ed8; --acc-soft:#eaf0ff; --border2:#d0d5dd;
++    --ring:0 0 0 3px rgba(37,99,235,.2); --bad:#b42318; --good:#067647;
++    --shade:rgba(16,24,40,.5); --shadow:0 12px 32px rgba(16,24,40,.18);
++    --shadow-sm:0 1px 2px rgba(16,24,40,.06);
++  }
++  .work-btn{
++    display:inline-flex; align-items:center; justify-content:center;
++    height:40px; padding:0 16px; border:1px solid var(--border2); border-radius:8px;
++    background:var(--panel); color:var(--text2); box-shadow:var(--shadow-sm);
++    line-height:1; font-family:inherit; font-size:14px; font-weight:600; cursor:pointer;
++  }
++  .work-btn:hover{ background:var(--panel2); color:var(--text); }
++  .work-btn.primary{ background:var(--acc); color:var(--panel); border-color:var(--acc); }
++  .work-btn.primary:hover{ background:var(--acc-h); }
++  .work-btn:disabled{ opacity:.55; cursor:default; }
++  .work-btn:focus-visible, #workDialog :is(input,select,summary):focus-visible{ outline:0; box-shadow:var(--ring); }
++  .work-btn.add{ width:100%; height:32px; font-size:13px; color:var(--acc); margin:4px 0 10px; }
++  .menu{ max-height:calc(100vh - 16px); overflow:auto; }
++  #workDialog{
++    padding:0; border:0; border-radius:12px; box-shadow:var(--shadow);
++    background:var(--panel); color:var(--text); width:560px; max-width:calc(100vw - 32px);
++    font:inherit; font-size:14px;
++  }
++  #workDialog::backdrop{ background:var(--shade); }
++  #workForm{ display:flex; flex-direction:column; max-height:90vh; }
++  #workForm header, #workForm footer{ display:flex; align-items:center; gap:8px; }
++  #workForm header{ padding:16px 24px; border-bottom:1px solid var(--border); }
++  #workForm h2{ margin:0; font-size:17px; flex:1; }
++  #workForm .close{ width:32px; height:32px; padding:0; font-size:21px; }
++  #workForm footer{ padding:16px 24px; justify-content:flex-end; background:var(--panel2); border-top:1px solid var(--border); }
++  .work-body{ overflow:auto; padding:20px 24px; }
++  #workForm h3, .work-field{ display:block; font-size:13px; color:var(--text2); margin:18px 0 6px; font-weight:600; }
++  #workRooms summary{ cursor:pointer; color:var(--acc); font-weight:600; }
++  #workSearch, #workCompany{
++    font:inherit; height:40px; padding:0 12px; width:100%; border:1px solid var(--border2);
++    border-radius:8px; background:var(--panel); color:var(--text); box-shadow:var(--shadow-sm);
++  }
++  #workSearch{ margin:10px 0 4px; }
++  #workRoomList{ max-height:154px; overflow:auto; }
++  #workOptions, #workRoomList{ border:1px solid var(--border); border-radius:8px; }
++  #workForm label:has(input){ display:flex; align-items:center; padding:10px 12px; gap:10px; cursor:pointer; }
++  #workForm label:has(input:checked){ background:var(--acc-soft); }
++  #workForm label:has(input:disabled){ color:var(--muted); cursor:default; }
++  #workForm label + label{ border-top:1px solid var(--border); }
++  #workForm input[type=checkbox]{ width:16px; height:16px; margin:0; accent-color:var(--acc); flex:none; }
++  #workOptions small{ margin-left:auto; color:var(--muted); font-size:13px; text-align:right; }
++  #workPreview{ color:var(--text2); font-size:13px; line-height:1.5; margin-top:14px; }
++  #workPreview summary{ cursor:pointer; }
++  #workError:not(:empty){ margin-top:10px; color:var(--bad); }
++  #workToast:not([hidden]){
++    position:fixed; right:20px; bottom:20px; z-index:100; background:var(--good); color:var(--panel);
++    padding:14px 18px; max-width:450px; font-size:14px; border-radius:8px; box-shadow:var(--shadow);
++  }
+   .menu{
+     position:fixed;
+@@ -1221,4 +1277,30 @@
+   <button type="button" id="saveErrorClose">Понятно</button>
+ </div>
++<dialog id="workDialog" aria-labelledby="workTitle">
++  <form id="workForm">
++    <header>
++      <h2 id="workTitle">Добавить работу</h2>
++      <button type="button" class="work-btn close" aria-label="Закрыть" data-cancel>×</button>
++    </header>
++    <div class="work-body">
++      <details id="workRooms">
++        <summary id="workRoomSummary"></summary>
++        <input type="search" id="workSearch" placeholder="Найти по номеру или названию" aria-label="Поиск помещения">
++        <div id="workRoomList"></div>
++      </details>
++      <h3>Виды работ</h3>
++      <div id="workOptions"></div>
++      <label class="work-field" for="workCompany">Подрядчик</label>
++      <select id="workCompany" required></select>
++      <div id="workPreview" aria-live="polite"></div>
++      <div id="workError" role="alert"></div>
++    </div>
++    <footer>
++      <button type="button" class="work-btn" data-cancel>Отмена</button>
++      <button type="submit" class="work-btn primary" id="workSave" disabled>Добавить</button>
++    </footer>
++  </form>
++</dialog>
++<div id="workToast" role="status" hidden></div>
+ <div class="menu hidden" id="menu"></div>
+ <datalist id="contractorDatalist"></datalist>
+@@ -1256,5 +1338,5 @@
+ // Что сервер Аконс умеет по согласованному контракту: отметка и сброс факта. Остальное включить после согласования
+ // (формат запросов уже реализован в portalWriteOp, пока он выключен, а соответствующие кнопки скрыты).
+-const PORTAL_CAPS = { comments: false, assignments: false, manualRooms: false };
++const PORTAL_CAPS = { addWork:false, comments: false, assignments: false, manualRooms: false };
+ // Что делает «снять отметку»: false — записать «не готово» (как сейчас), true — вызвать fact.reset («не указан»)
+ const PORTAL_UNMARK_USES_RESET = false;
+@@ -1762,4 +1844,5 @@
+     tableName: info ? info.name : '',
+     tableArea: info ? info.area : '',
++    perimeter: info?.perimeter,
+     category: info ? info.category : '',
+     korpus: info ? info.korpus : '',
+@@ -1807,5 +1890,16 @@
+   const ov = overrides[room.id] || {};
+   const asg = assignments[room.id] || {};
+-  return (room.stages || []).filter(s => STAGE_BY_ID[s.id]).map(s => {
++  // Сервер хранит назначение и для добавленных работ, которых не было в исходном плане.
++  const source = (room.stages || []).filter(s => STAGE_BY_ID[s.id]);
++  if (PORTAL_MODE){
++    for (const id of Object.keys(asg)){
++      if (STAGE_BY_ID[id] && !source.some(s => s.id === id)){
++        source.push({id, applicable:true, done:false, date:''});
++      }
++    }
++  }
++  return source.map(original => {
++    const s = PORTAL_MODE && !original.applicable && Object.hasOwn(asg, original.id)
++      ? {...original, applicable:true, done:false, date:''} : original;
+     const label = STAGE_BY_ID[s.id].label; // название берём из STAGE_ORDER, а не из исходных данных
+     const liveContractor = asg[s.id];
+@@ -1833,4 +1927,24 @@
+ }
+
++const WALL_HEIGHT = 2.8;
++
++function roomPerimeter(room){
++  if (Number(room.perimeter) > 0) return Number(room.perimeter);
++  // Новые ручные контуры вне реестра. Координаты плана заданы в миллиметрах.
++  const points = room.exterior || [];
++  return points.reduce((sum,[x,y],i) => {
++    const [u,v] = points[(i+1) % points.length];
++    return sum + Math.hypot(u-x,v-y);
++  },0) / 1000;
++}
++
++function wallArea(room){
++  return roomPerimeter(room) * WALL_HEIGHT;
++}
++
++function workArea(room, stageId){
++  return stageId === 'paint_wall' ? wallArea(room) : roomArea(room);
++}
++
+ function fmtArea(n){
+   return n.toLocaleString('ru-RU', { maximumFractionDigits: 0 });
+@@ -1848,10 +1962,11 @@
+
+ function renderSummary(){
+-  const rooms = filteredRooms();
++  const walls = currentStageFilter === 'paint_wall';
++  const rooms = filteredRooms().filter(r => !walls || stageFilterStatus(r, currentStageFilter) !== null);
+   const titleEl = document.getElementById('summaryTitle');
+   const el = document.getElementById('summaryGrid');
+
+   const totalCount = rooms.length;
+-  const totalArea = rooms.reduce((sum, r) => sum + roomArea(r), 0);
++  const totalArea = rooms.reduce((sum, r) => sum + workArea(r, currentStageFilter), 0);
+
+   let categories; // [{color, label, count, area}]
+@@ -1861,9 +1976,9 @@
+     categories = PERCENT_BUCKETS.map(bucket => {
+       const matched = rooms.filter(r => bucketOf(effectivePercent(r, visibleStages(r)))?.id === bucket.id);
+-      return { color: bucket.color, label: bucket.label, count: matched.length, area: matched.reduce((s,r)=>s+roomArea(r),0) };
++      return { color: bucket.color, label: bucket.label, count: matched.length, area: matched.reduce((s,r)=>s+workArea(r, currentStageFilter),0) };
+     });
+     const noData = rooms.filter(r => effectivePercent(r, visibleStages(r)) === null);
+     if (noData.length){
+-      categories.push({ color: NO_DATA_COLOR, label: 'Нет данных в таблице', count: noData.length, area: noData.reduce((s,r)=>s+roomArea(r),0) });
++      categories.push({ color: NO_DATA_COLOR, label: 'Нет данных в таблице', count: noData.length, area: noData.reduce((s,r)=>s+workArea(r, currentStageFilter),0) });
+     }
+   } else {
+@@ -1873,9 +1988,9 @@
+     categories = statuses.map(key => {
+       const matched = rooms.filter(r => stageFilterStatus(r, currentStageFilter) === key);
+-      return { color: STAGE_STATUS_COLORS[key].color, label: STAGE_STATUS_COLORS[key].label, count: matched.length, area: matched.reduce((s,r)=>s+roomArea(r),0) };
++      return { color: STAGE_STATUS_COLORS[key].color, label: STAGE_STATUS_COLORS[key].label, count: matched.length, area: matched.reduce((s,r)=>s+workArea(r, currentStageFilter),0) };
+     });
+     const na = rooms.filter(r => stageFilterStatus(r, currentStageFilter) === null);
+     if (na.length){
+-      categories.push({ color: NO_DATA_COLOR, label: 'Не применимо к этому типу помещения', count: na.length, area: na.reduce((s,r)=>s+roomArea(r),0) });
++      categories.push({ color: NO_DATA_COLOR, label: 'Не применимо к этому типу помещения', count: na.length, area: na.reduce((s,r)=>s+workArea(r, currentStageFilter),0) });
+     }
+   }
+@@ -1891,5 +2006,5 @@
+       <th scope="col">Статус</th>
+       <th scope="col" aria-label="Количество помещений, шт." title="Количество помещений">шт.</th>
+-      <th scope="col" aria-label="Площадь, м²" title="Площадь">м²</th>
++      <th scope="col" aria-label="Площадь, м²" title="Площадь">${walls ? 'м² стен' : 'м²'}</th>
+     </tr></thead>
+     <tbody>${rows}</tbody>
+@@ -1931,5 +2046,5 @@
+     add(overall, area, effectivePercent(room, stages) === 100);
+     for (const stage of stages){
+-      if (stage.applicable) add(byStage.get(stage.id), area, stage.done);
++      if (stage.applicable) add(byStage.get(stage.id), workArea(room,stage.id), stage.done);
+     }
+   }
+@@ -1953,5 +2068,5 @@
+     <thead><tr><th scope="col">${label}</th><th scope="col">Всего</th><th scope="col">Готово</th><th scope="col">Не готово</th></tr></thead>
+     <tbody>${summary.stages.map(stage => row(stage.label, stage)).join('')}</tbody>
+-    <tfoot>${row(area ? 'Общая площадь' : 'Всего помещений', summary.overall)}</tfoot>
++    <tfoot>${row(area ? 'Площадь помещений' : 'Всего помещений', summary.overall)}</tfoot>
+   </table>`;
+ }
+@@ -2241,6 +2356,12 @@
+   const stages = visibleStages(room);
+   const applicableStages = stages.filter(s => s.applicable);
++  if (applicableStages.some(s => s.id === 'paint_wall')){
++    const perim = roomPerimeter(room).toLocaleString('ru-RU', {maximumFractionDigits:2});
++    const height = WALL_HEIGHT.toLocaleString('ru-RU');
++    html += `<div class="menu-meta wall-measure">Стены${room.perimeter ? '' : ' по контуру'} · ${perim} м × ${height} м ≈ ${fmtArea(wallArea(room))} м²</div>`;
++  }
+
+-  if (!room.stages || !room.stages.length){
++  if (canAddWork()) html += '<button type="button" class="work-btn add" data-add-work>+ Добавить работу</button>';
++  if (!applicableStages.length && !room.stages?.length){
+     html += `<div class="no-data-note">Нет данных в таблице работ для этого помещения — но можно завести отметки вручную ниже.</div>`;
+   }
+@@ -2281,6 +2402,6 @@
+   const cx = evt.clientX, cy = evt.clientY;
+   menu.style.left = Math.min(cx, window.innerWidth - 300) + 'px';
+-  menu.style.top = Math.min(cy, window.innerHeight - 340) + 'px';
+   menu.classList.remove('hidden');
++  menu.style.top = Math.max(8, Math.min(cy, window.innerHeight - menu.offsetHeight - 8)) + 'px';
+ }
+
+@@ -2288,4 +2409,9 @@
+ // Обрабатывается один раз через делегирование на #menu, а не заново на каждой строке.
+ menu.addEventListener('click', (e) => {
++  if (e.target.closest('[data-add-work]')){
++    e.stopPropagation();
++    openWorkDialog(currentRooms().filter(r => r.id === menu.dataset.roomId));
++    return;
++  }
+   const dateInput = e.target.closest('[data-stage-date]');
+   if (dateInput) { e.stopPropagation(); return; } // клик по самому полю даты — не переключаем статус
+@@ -2373,5 +2499,5 @@
+   openMenu(room, { clientX: parseFloat(left), clientY: parseFloat(top) });
+   menu.style.left = left;
+-  menu.style.top = top;
++  menu.style.top = Math.max(8, Math.min(parseFloat(top), window.innerHeight - menu.offsetHeight - 8)) + 'px';
+ }
+
+@@ -2524,5 +2650,5 @@
+   const minY = Math.min(p1[1], p2[1]), maxY = Math.max(p1[1], p2[1]);
+
+-  const matches = (currentContractor ? filteredRooms() : currentRooms()).filter(r => {
++  const matches = filteredRooms().filter(r => {
+     const xs = r.exterior.map(p => p[0]), ys = r.exterior.map(p => p[1]);
+     const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+@@ -2559,4 +2685,184 @@
+ });
+
++// Один диалог для карточки и групповых действий. Проверяем все работы помещения,
++// включая скрытые фильтром подрядчика, чтобы не перезаписать чужое назначение.
++const workDialog = document.getElementById('workDialog');
++const workForm = document.getElementById('workForm');
++const workOptions = document.getElementById('workOptions');
++const workSearch = document.getElementById('workSearch');
++const workCompany = document.getElementById('workCompany');
++const workSave = document.getElementById('workSave');
++const workError = document.getElementById('workError');
++const workPreview = document.getElementById('workPreview');
++const workRoomList = document.getElementById('workRoomList');
++let workDraft = null;
++let workToastTimer;
++
++function canAddWork(){
++  return PORTAL_MODE && canAssignNow() && PORTAL_CAPS.addWork;
++}
++
++function openWorkDialog(rooms){
++  if (!canAddWork() || !rooms.length || workDialog.open) return;
++  const ids = new Set(rooms.map(r => r.id));
++  const available = currentRooms().filter(r => ids.has(r.id) || matchesRoomFilters(r));
++  available.sort((a,b) => Number(ids.has(b.id)) - Number(ids.has(a.id)) || a.id.localeCompare(b.id,'ru',{numeric:true}));
++  workDraft = { floor:currentFloor, ids, available, saving:false, items:[] };
++  workForm.reset();
++  workError.textContent = '';
++  document.getElementById('workRooms').open = false;
++  workCompany.replaceChildren(new Option('Выберите подрядчика',''));
++  for (const name of [...stagesByContractor.keys()].sort((a,b) => a.localeCompare(b, 'ru'))){
++    workCompany.add(new Option(name,name));
++  }
++  document.getElementById('workToast').hidden = true;
++  workCompany.value = currentContractor;
++  workOptions.innerHTML = STAGE_ORDER.map(def =>
++    `<label><input type="checkbox" value="${def.id}">${escapeHtml(def.label)}<small></small></label>`
++  ).join('');
++  renderWorkRooms();
++  previewWork();
++  workDialog.showModal();
++}
++
++function renderWorkRooms(){
++  const q = workSearch.value.trim().toLowerCase();
++  workRoomList.replaceChildren();
++  for (const room of workDraft.available){
++    const text = room.id + ' · ' + roomTypeName(room);
++    if (!text.toLowerCase().includes(q)) continue;
++    const label = document.createElement('label');
++    const box = document.createElement('input');
++    box.type = 'checkbox';
++    box.value = room.id;
++    box.checked = workDraft.ids.has(room.id);
++    label.append(box, text);
++    workRoomList.append(label);
++  }
++  if (!workRoomList.childElementCount) workRoomList.textContent = 'Помещения не найдены';
++}
++
++function previewWork(){
++  const {ids,available,floor} = workDraft;
++  const rooms = available.filter(r => ids.has(r.id));
++  document.getElementById('workRoomSummary').textContent =
++    (ids.size === 1 ? 'Помещение № ' + rooms[0].id : 'Выбрано помещений — ' + ids.size) +
++    ' · этаж ' + floor.replace('-', '−');
++  const stages = rooms.map(room => new Map(effectiveStages(room).map(s => [s.id,s])));
++  const items = [];
++  let assigned = 0, skipped = 0;
++  const details = [];
++  for (const input of workOptions.querySelectorAll('input')){
++    const stageId = input.value;
++    const added = [], vacant = [], busy = [];
++    let walls = 0;
++    rooms.forEach((room,i) => {
++      const stage = stages[i].get(stageId);
++      if (!stage?.applicable) added.push(room.id);
++      else if (!stage.contractor) vacant.push(room.id);
++      else { busy.push(room.id); return; }
++      if (stageId === 'paint_wall') walls += wallArea(room);
++    });
++    input.disabled = !added.length && !vacant.length;
++    if (input.disabled) input.checked = false;
++    input.parentElement.querySelector('small').textContent = !ids.size ? '' :
++      input.disabled ? 'Уже назначено' :
++      [added.length && 'Добавить · ' + added.length, vacant.length && 'Назначить · ' + vacant.length].filter(Boolean).join(' / ');
++    if (!input.checked) continue;
++    assigned += vacant.length;
++    skipped += busy.length;
++    for (const roomId of [...added,...vacant]){
++      items.push({roomId,stageId,expectedRevision:portalAssignmentRevisions.get(portalPairKey(roomId,stageId)) ?? null});
++    }
++    const group = document.createElement('details');
++    const title = document.createElement('summary');
++    title.textContent = STAGE_BY_ID[stageId].label + (stageId === 'paint_wall' ? ' · ' + fmtArea(walls) + ' м² стен' : '') + ' · список помещений';
++    group.append(title);
++    for (const [label,list] of [['Добавить',added],['Назначить',vacant],['Без изменений',busy]]){
++      if (!list.length) continue;
++      const line = document.createElement('div');
++      line.textContent = label + ' — ' + list.join(', ');
++      group.append(line);
++    }
++    details.push(group);
++  }
++  workDraft.items = items;
++  const noWork = !workOptions.querySelector('input:enabled');
++  workPreview.replaceChildren(!ids.size ? 'Выберите хотя бы одно помещение.' :
++    noWork ? 'Все пять работ уже назначены. Изменить подрядчика можно в карточке или групповых действиях.' :
++    !items.length ? 'Можно выбрать несколько работ. Существующие назначения сохранятся.' :
++    `Новых работ — ${items.length-assigned} · Только назначить — ${assigned} · Без изменений — ${skipped}`,
++    ...details);
++  workSave.disabled = !items.length || !workCompany.value;
++  workSave.textContent = items.length && assigned === items.length ? 'Назначить' : 'Добавить';
++}
++
++workSearch.addEventListener('input', renderWorkRooms);
++workSearch.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
++workRoomList.addEventListener('change', e => {
++  const box = e.target;
++  if (box.checked) workDraft.ids.add(box.value);
++  else workDraft.ids.delete(box.value);
++  previewWork();
++});
++workOptions.addEventListener('change', previewWork);
++workCompany.addEventListener('change', previewWork);
++workDialog.addEventListener('cancel', e => { if (workDraft?.saving) e.preventDefault(); });
++workDialog.addEventListener('close', () => { workDraft = null; });
++workDialog.addEventListener('click', e => {
++  e.stopPropagation();
++  if (workDraft.saving) return;
++  if (e.target.closest('[data-cancel]') || (e.target === workDialog && !workDraft.items.length)) workDialog.close();
++});
++
++workForm.addEventListener('submit', async e => {
++  e.preventDefault();
++  const draft = workDraft;
++  if (!draft || draft.saving || !canAddWork() || !draft.items.length || !workCompany.value) return;
++  if (portalPendingWrites || portalRefreshing || portalLoadInFlight){
++    workError.textContent = 'Дождитесь завершения синхронизации и повторите сохранение.';
++    return;
++  }
++  draft.saving = true;
++  workError.textContent = '';
++  workForm.inert = true;
++  workSave.textContent = 'Сохранение…';
++  let result;
++  try {
++    const body = {action:'work.add', floor:draft.floor, items:draft.items, contractor:workCompany.value};
++    result = await portalEnqueueWrite('work.add', () => portalCall(body.action, body));
++    portalApplyLoad(await portalCall('load'));
++    rebuildContractorDatalist();
++    renderAll();
++    updateBulkPanel();
++    workDialog.close();
++    if (!menu.classList.contains('hidden')){
++      const room = currentRooms().find(r => r.id === menu.dataset.roomId);
++      if (room) reopenMenuInPlace(room);
++      else closeMenu();
++    }
++    const toast = document.getElementById('workToast');
++    toast.textContent = [result.added && 'Добавлено работ — ' + result.added,
++      result.assigned && 'Назначен подрядчик — ' + result.assigned,
++      result.skipped && 'Уже назначено — ' + result.skipped].filter(Boolean).join(' · ');
++    toast.hidden = false;
++    clearTimeout(workToastTimer);
++    workToastTimer = setTimeout(() => { toast.hidden = true; }, 4500);
++  } catch (error){
++    workError.textContent = result ? 'Работы сохранены. Обновите страницу для получения свежих данных.' :
++      error.status === 409 ? 'Состав помещений или назначения изменились. Обновите страницу и повторите выбор.' :
++      error.status === 403 ? 'Нет прав на добавление работ.' :
++      error.status === 401 ? 'Войдите на портал заново.' :
++      'Не удалось подтвердить сохранение. Проверьте соединение и повторите попытку.';
++  } finally {
++    workForm.inert = false;
++    draft.saving = false;
++    if (workDialog.open){
++      previewWork();
++      if (result) workSave.disabled = true;
++    }
++  }
++});
++
+ // ---------- групповые действия над выделением ----------
+ function toggleSelection(id){
+@@ -2608,10 +2914,18 @@
+
+   const rooms = [...selectedIds].map(id => currentRooms().find(r => r.id === id)).filter(Boolean);
+-  const totalArea = rooms.reduce((s,r) => s + roomArea(r), 0);
++  const totalArea = rooms.reduce((s,r) => s + workArea(r, currentStageFilter), 0);
+   summaryEl.innerHTML = `
+     <span>Выбрано помещений</span><b>${fmtCount(rooms.length)}</b>
+-    <span>Площадь</span><b>${fmtArea(totalArea)} м²</b>`;
++    <span>${currentStageFilter === 'paint_wall' ? 'Площадь стен' : 'Площадь'}</span><b>${fmtArea(totalArea)} м²</b>`;
+
+   actionsEl.innerHTML = '';
++  if (canAddWork()){
++    const add = document.createElement('button');
++    add.type = 'button';
++    add.className = 'work-btn add';
++    add.textContent = '+ Добавить работу';
++    add.addEventListener('click', () => openWorkDialog(rooms));
++    actionsEl.append(add);
++  }
+   STAGE_ORDER.forEach(def => {
+     const applicableRooms = rooms.filter(r => {
+@@ -3040,4 +3354,5 @@
+ function setStageFilter(id){
+   currentStageFilter = id;
++  if (selectedIds.size) updateBulkPanel();
+   document.querySelectorAll('#stageFilter button').forEach(btn => {
+     btn.classList.toggle('active', btn.dataset.stage === id);
+@@ -3130,4 +3445,6 @@
+   const header = ['Этаж','Номер','Наименование','Площадь','Категория','Захватка',
+     ...workTypes.map(s => s.label), 'Готовность, %'];
++  const exportWalls = workTypes.some(s => s.id === 'paint_wall');
++  if (exportWalls) header.push('Площадь стен, м²');
+   const lines = [header.map(csvEscape).join(';')];
+
+@@ -3144,4 +3461,6 @@
+     });
+     row.push(effectivePercent(room, stages) ?? '');
++    if (exportWalls) row.push(byId.paint_wall?.applicable
++      ? wallArea(room).toLocaleString('ru-RU',{useGrouping:false,maximumFractionDigits:3}) : '');
+     lines.push(row.map(csvEscape).join(';'));
+   }
+@@ -3369,4 +3688,5 @@
+ // Несохранённый ввод (комментарий, подрядчик, дата, номер контура) синхронизация перетирать не должна
+ function portalHasUnsavedInput(){
++  if (workDialog.open) return true;
+   const fields = document.querySelectorAll('#menu textarea, #menu input[type="text"], #menu input[type="date"], .bsr-contractor-input, #assignInput');
+   for (const el of fields){ if (el.value !== el.defaultValue) return true; }
+@@ -3481,4 +3801,5 @@
+       renderAxis();
+       renderAll();
++      updateBulkPanel();
+       portalReopenMenuIfIdle();
+     }
