@@ -10,6 +10,32 @@ import subprocess
 
 LOBBY = 'Лифтовый холл'
 LOBBY_NAMES = {'Лифтовой холл', 'Тамбур-шлюз (ЛХ)', 'Тамбур-шлюз (ЛХ/ПБЗ)'}
+MANAGEMENT_NAME = 'Управляющая компания'
+# ВЛКЛ03-АР-П-3, листы 2–3 и 20–21. Коридор 7.-3.27 имеет марку У.1.
+MANAGEMENT_ROOMS = {
+    *(f'3.-1.{n}' for n in range(530, 546)),
+    *(f'7.-3.{n:02d}' for n in range(8, 20)),
+    '7.-3.27',
+}
+
+
+def prepare_management_rooms(baseline):
+    """В экспликации П3 и на плане 3 обозначают один и тот же блок."""
+    found = set()
+    for entry in baseline['tableIndex'].values():
+        number = entry['number'].removeprefix('П')
+        if number in MANAGEMENT_ROOMS:
+            entry['name'] = MANAGEMENT_NAME
+            found.add(number)
+    for floor in baseline['floors'].values():
+        for room in floor['rooms']:
+            number = room['id'].removeprefix('П')
+            if number in MANAGEMENT_ROOMS:
+                room['name'] = room['tableName'] = MANAGEMENT_NAME
+                found.add(number)
+    missing = MANAGEMENT_ROOMS - found
+    if missing:
+        raise ValueError(f'На плане отсутствуют помещения УК: {sorted(missing)}')
 
 
 def prepare_lobbies(baseline):
@@ -60,6 +86,7 @@ def main():
         parser.error('В плане не найдены исходные данные.')
     baseline = json.loads(match[1])
     prepare_lobbies(baseline)
+    prepare_management_rooms(baseline)
     (args.output / 'parkvis-plan.json').write_text(
         json.dumps(baseline, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     plan_text = plan_text[:match.start()] + 'const DATA = { floors: {}, tableIndex: {} };' + plan_text[match.end():]
