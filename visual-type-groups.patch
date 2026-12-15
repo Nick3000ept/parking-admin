@@ -70,7 +70,7 @@
 +          <div id="typeEmpty" role="status" hidden>Ничего не найдено</div>
 +        </div>
 +      </div>
-       <button id="lobbyFilter" class="mbtn" type="button" aria-pressed="false" hidden>Лифтовые холлы</button>
+       <button id="lobbyFilter" class="mbtn" type="button" aria-pressed="false" hidden>Гостевые холлы</button>
      </div>
 @@ -1277,4 +1335,20 @@
    <button type="button" id="saveErrorClose">Понятно</button>
@@ -100,7 +100,7 @@
 +let currentGroup = '';
 +function roomGroup(room){ return typeGroups.get(roomTypeName(room)) || 'Без группы'; }
 +function matchesGroup(room){ return !currentGroup || roomGroup(room) === currentGroup; }
- const LOBBY_TYPE = 'Лифтовый холл';
+ const LOBBY_TYPE = 'Гостевой холл';
  let currentNameFilter = 'all'; // 'all' или конкретное "Наименование" из таблицы
 @@ -1451,5 +1529,5 @@
 
@@ -169,7 +169,7 @@
 +const groupDialog = document.getElementById('groupDialog');
 +const typeKey = s => s.trim().toLowerCase().replace(/ё/g, 'е');
 +function typeMatches(name, q){
-+  return typeKey(name).includes(q) || (q === 'ук' && name === 'Управляющая компания');
++  return typeKey(name).includes(q) || (name === LOBBY_TYPE && ('лифтовой холл'.includes(q) || 'лифтовый холл'.includes(q) || q === 'лх')) || (q === 'ук' && name === 'Управляющая компания');
 +}
 +
 +function closeTypes(focus = false){

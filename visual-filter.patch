@@ -320,13 +320,13 @@
        <h2>Тип помещения</h2>
 -      <select id="nameFilter" class="name-filter"></select>
 +      <select id="nameFilter" class="name-filter" aria-label="Тип помещения"></select>
-+      <button id="lobbyFilter" class="mbtn" type="button" aria-pressed="false" hidden>Лифтовые холлы</button>
++      <button id="lobbyFilter" class="mbtn" type="button" aria-pressed="false" hidden>Гостевые холлы</button>
      </div>
      <div class="card">
 @@ -1219,4 +1302,5 @@
 
  let currentStageFilter = 'all'; // 'all' или id из STAGE_ORDER
-+const LOBBY_TYPE = 'Лифтовый холл';
++const LOBBY_TYPE = 'Гостевой холл';
  let currentNameFilter = 'all'; // 'all' или конкретное "Наименование" из таблицы
 
 @@ -1225,14 +1309,78 @@
