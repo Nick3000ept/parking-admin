@@ -1,0 +1,422 @@
+--- plan/index.html
++++ plan/index.html
+@@ -1072,4 +1072,49 @@
+   .mbtn[aria-pressed="true"]{ background:var(--acc); border-color:var(--acc); color:var(--panel); }
+   .mbtn:focus-visible{ outline:2px solid var(--acc); outline-offset:2px; }
++  .group-heading{ display:flex; align-items:baseline; justify-content:space-between; }
++  #groupEdit{ color:#2256c4; background:none; padding:0; border:0; font-family:inherit; font-size:12px; font-weight:500; cursor:pointer; }
++  #groupEdit:hover{ text-decoration:underline; }
++  #typeHeading{ margin-top:14px; }
++  .type-picker{ position:relative; }
++  #typeButton{ text-align:left; padding-right:28px; position:relative; cursor:pointer; overflow-wrap:anywhere; }
++  #typeButton::after{ content:''; position:absolute; right:12px; top:42%; width:6px; height:6px;
++    border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
++  #typeButton[aria-expanded=true], #typeQuery:focus{ border-color:#4274d5; box-shadow:0 0 0 2px #2563eb20; }
++  #typePopup{ position:absolute; top:calc(100% + 5px); left:-6px; right:-6px; z-index:32;
++    padding:7px; background:white; border:1px solid var(--border); border-radius:8px;
++    box-shadow:0 8px 26px #16324f28; font-size:13px; }
++  #typePopup.above{ top:auto; bottom:calc(100% + 5px); }
++  #typeQuery{ margin-bottom:5px; }
++  #typeList{ overflow-y:auto; overscroll-behavior:contain; }
++  #typeList [role=option], #typeEmpty{ padding:8px; border-radius:5px; overflow-wrap:anywhere; }
++  #typeList [role=option]{ cursor:pointer; }
++  #typeList [aria-selected=true]{ color:#1e50bb; font-weight:600; }
++  #typeList .active{ background:#e9f0ff; }
++  #typeList [role=option]:hover{ background:#dbe7fd; }
++  #typeEmpty{ color:var(--ink-soft); }
++  #groupDialog{ width:720px; max-width:94vw; padding:0; border:0; border-radius:12px;
++    box-shadow:0 12px 32px #10182838; background:white; color:var(--ink); font:inherit; font-size:14px; }
++  #groupDialog[open]{ display:flex; flex-direction:column; max-height:90dvh; }
++  #groupDialog::backdrop{ background:#10233a70; }
++  #groupDialog header{ padding:18px 20px 14px; }
++  #groupTitle{ margin:0; font-size:18px; }
++  #groupDialog p, #groupStats{ color:var(--ink-soft); font-size:13px; }
++  #groupDialog input{ font-size:14px; min-width:0; }
++  #groupDialog input:focus{ border-color:#4274d5; box-shadow:0 0 0 2px #2563eb20; }
++  .group-row{ display:grid; grid-template-columns:1fr 1fr; gap:15px; align-items:center;
++    padding:6px 20px; border-bottom:1px solid #e8ecf1; overflow-wrap:anywhere; }
++  .group-row[hidden]{ display:none; }
++  .group-row.changed{ background:#f0f7ff; }
++  .group-labels{ font-weight:600; background:#eef3fb; padding-block:10px; }
++  #groupRows{ overflow:auto; overscroll-behavior:contain; min-height:80px; height:52dvh; }
++  #groupMessage:not(:empty){ padding:8px 20px; color:#aa3417; }
++  #groupDialog footer{ display:flex; align-items:center; flex-wrap:wrap; gap:10px; padding:14px 20px; border-top:1px solid var(--border); }
++  #groupStats{ margin-right:auto; }
++  @media(max-width:540px){
++    #groupStats{ width:100%; }
++    .group-row{ padding:6px 10px; gap:8px; grid-template-columns:43% 1fr; font-size:13px; }
++    #groupDialog input,#typeQuery{ font-size:16px; }
++    #groupDialog header,#groupDialog footer{ padding:12px; }
++  }
+   .name-filter{
+     width:100%;
+@@ -1245,6 +1290,19 @@
+     </div>
+     <div class="card">
+-      <h2>Тип помещения</h2>
+-      <select id="nameFilter" class="name-filter" aria-label="Тип помещения"></select>
++      <div class="group-heading">
++        <h2><label for="groupFilter">Группа</label></h2>
++        <button id="groupEdit" type="button" hidden>Справочник</button>
++      </div>
++      <select id="groupFilter" class="name-filter"></select>
++      <h2 id="typeHeading">Тип помещения</h2>
++      <div class="type-picker">
++        <select id="nameFilter" hidden></select>
++        <button type="button" id="typeButton" class="name-filter" aria-haspopup="listbox" aria-expanded="false" aria-controls="typeList" aria-labelledby="typeHeading typeButton"></button>
++        <div id="typePopup" hidden>
++          <input type="search" id="typeQuery" class="name-filter" placeholder="Поиск по типу…" aria-label="Поиск по типу помещения" role="combobox" aria-controls="typeList" aria-expanded="true" aria-autocomplete="list" autocomplete="off">
++          <div id="typeList" role="listbox" aria-labelledby="typeHeading"></div>
++          <div id="typeEmpty" role="status" hidden>Ничего не найдено</div>
++        </div>
++      </div>
+       <button id="lobbyFilter" class="mbtn" type="button" aria-pressed="false" hidden>Лифтовые холлы</button>
+     </div>
+@@ -1277,4 +1335,20 @@
+   <button type="button" id="saveErrorClose">Понятно</button>
+ </div>
++<dialog id="groupDialog" aria-labelledby="groupTitle">
++  <header>
++    <h2 id="groupTitle">Справочник типов помещений</h2>
++    <p>Справа выберите группу или введите новую. Очистите поле, чтобы убрать тип из группы.</p>
++    <input id="groupQuery" class="name-filter" type="search" placeholder="Поиск по типу или группе…" aria-label="Поиск по типу или группе" autocomplete="off">
++  </header>
++  <div class="group-row group-labels"><span>Тип помещения</span><span>Группа</span></div>
++  <div id="groupRows"></div>
++  <datalist id="groupNames"></datalist>
++  <div id="groupMessage" role="status"></div>
++  <footer>
++    <span id="groupStats"></span>
++    <button id="groupCancel" class="work-btn" type="button">Отмена</button>
++    <button id="groupSave" class="work-btn primary" type="button">Сохранить</button>
++  </footer>
++</dialog>
+ <dialog id="workDialog" aria-labelledby="workTitle">
+   <form id="workForm">
+@@ -1384,4 +1458,8 @@
+
+ let currentStageFilter = 'all'; // 'all' или id из STAGE_ORDER
++let typeGroups = new Map();
++let currentGroup = '';
++function roomGroup(room){ return typeGroups.get(roomTypeName(room)) || 'Без группы'; }
++function matchesGroup(room){ return !currentGroup || roomGroup(room) === currentGroup; }
+ const LOBBY_TYPE = 'Лифтовый холл';
+ let currentNameFilter = 'all'; // 'all' или конкретное "Наименование" из таблицы
+@@ -1451,5 +1529,5 @@
+
+ function matchesRoomType(room){
+-  return currentNameFilter === 'all' || roomTypeName(room) === currentNameFilter;
++  return matchesGroup(room) && (currentNameFilter === 'all' || roomTypeName(room) === currentNameFilter);
+ }
+
+@@ -1957,4 +2035,5 @@
+     if (stageDef) parts.push(stageDef.label);
+   }
++  if (currentGroup && currentGroup !== currentNameFilter) parts.push(currentGroup);
+   if (currentNameFilter !== 'all') parts.push(currentNameFilter);
+   return parts.length ? ' · ' + parts.join(' · ') : '';
+@@ -1984,5 +2063,5 @@
+   } else {
+     const stageDef = STAGE_ORDER.find(s => s.id === currentStageFilter);
+-    titleEl.textContent = (stageDef ? stageDef.label : 'Вид работ') + (currentNameFilter !== 'all' ? ' · ' + currentNameFilter : '');
++    titleEl.textContent = [stageDef?.label || 'Вид работ', currentGroup !== currentNameFilter && currentGroup, currentNameFilter !== 'all' && currentNameFilter].filter(Boolean).join(' · ');
+     const statuses = currentContractor ? ['done','pending'] : ['done','pending','unassigned'];
+     categories = statuses.map(key => {
+@@ -2076,5 +2155,5 @@
+   if (!globalSummaryOpen) { panel.classList.add('hidden'); return; }
+
+-  const scope = [currentContractor, currentNameFilter === 'all' ? '' : currentNameFilter].filter(Boolean);
++  const scope = [currentContractor, currentGroup !== currentNameFilter && currentGroup, currentNameFilter === 'all' ? '' : currentNameFilter].filter(Boolean);
+   document.getElementById('globalSummaryTitle').textContent = ['Общая сводка по всем этажам', ...scope].join(' · ');
+   document.getElementById('globalSummaryTable').innerHTML = globalTable(
+@@ -2490,5 +2569,5 @@
+ // Перерисовывает панель на прежнем месте (без пересчёта позиции под курсор)
+ function reopenMenuInPlace(room){
+-  if (currentContractor && !matchesRoomFilters(room)){
++  if ((currentGroup || currentContractor) && !matchesRoomFilters(room)){
+     selectedRoomId = null;
+     closeMenu();
+@@ -3133,5 +3212,5 @@
+ assignInput.addEventListener('input', () => {
+   const id = assignInput.value.trim();
+-  const matches = !currentContractor || matchesRoomFilters(buildManualRoomObject(id, []));
++  const matches = !(currentGroup || currentContractor) || matchesRoomFilters(buildManualRoomObject(id, []));
+   const info = matches && TABLE_INDEX[canonKey(id)];
+   assignPreview.textContent = info
+@@ -3146,5 +3225,5 @@
+   if (!canEditContours()) return;
+   const id = assignInput.value.trim();
+-  if (!id || (currentContractor && !matchesRoomFilters(buildManualRoomObject(id, [])))) { assignInput.focus(); return; }
++  if (!id || ((currentGroup || currentContractor) && !matchesRoomFilters(buildManualRoomObject(id, [])))) { assignInput.focus(); return; }
+   if (PORTAL_MODE && (!ROOM_ID_RE.test(id) || !isSafeKey(id) || !isValidExterior(drawingPoints))){
+     assignPreview.textContent = 'Проверьте номер помещения и точки контура.';
+@@ -3229,5 +3308,5 @@
+   for (const floor of floorsOrdered){
+     for (const r of roomsForFloor(floor)){
+-      if (currentContractor && !matchesRoomFilters(r)) continue;
++      if ((currentGroup || currentContractor) && !matchesRoomFilters(r)) continue;
+       const name = (r.tableName || r.name || '').toLowerCase();
+       if (r.id.toLowerCase().includes(q) || name.includes(q)){
+@@ -3380,4 +3459,187 @@
+ // ---------- фильтр по типу помещения ("Наименование" из таблицы) ----------
+ const nameFilterEl = document.getElementById('nameFilter');
++const typeButton = document.getElementById('typeButton');
++const typePopup = document.getElementById('typePopup');
++const typeQuery = document.getElementById('typeQuery');
++const typeList = document.getElementById('typeList');
++const groupFilter = document.getElementById('groupFilter');
++const groupEdit = document.getElementById('groupEdit');
++const groupDialog = document.getElementById('groupDialog');
++const typeKey = s => s.trim().toLowerCase().replace(/ё/g, 'е');
++function typeMatches(name, q){
++  return typeKey(name).includes(q) || (q === 'ук' && name === 'Управляющая компания');
++}
++
++function closeTypes(focus = false){
++  typePopup.hidden = true;
++  typeButton.setAttribute('aria-expanded','false');
++  if (focus) typeButton.focus({preventScroll:true});
++}
++
++function highlightType(el){
++  typeList.querySelector('.active')?.classList.remove('active');
++  if (!el) return typeQuery.removeAttribute('aria-activedescendant');
++  el.classList.add('active');
++  typeQuery.setAttribute('aria-activedescendant', el.id);
++  el.scrollIntoView({block:'nearest'});
++}
++
++function renderTypeChoices(){
++  const q = typeKey(typeQuery.value);
++  typeList.replaceChildren();
++  for (const opt of nameFilterEl.options){
++    if (q && !typeMatches(opt.value === 'all' ? 'Все' : opt.value, q)) continue;
++    const row = document.createElement('div');
++    row.id = 'typeItem' + opt.index;
++    row.setAttribute('role','option');
++    row.setAttribute('aria-selected', String(opt.selected));
++    row.textContent = opt.text;
++    row.onclick = () => {
++      closeTypes(true);
++      nameFilterEl.value = opt.value;
++      nameFilterEl.dispatchEvent(new Event('change'));
++    };
++    typeList.append(row);
++  }
++  document.getElementById('typeEmpty').hidden = !!typeList.childElementCount;
++  highlightType((!q && typeList.querySelector('[aria-selected=true]')) || typeList.firstElementChild);
++}
++
++function openTypes(initial = ''){
++  const box = typeButton.getBoundingClientRect();
++  const below = innerHeight - box.bottom;
++  const above = below < 280 && box.top > below;
++  typePopup.classList.toggle('above',above);
++  typeList.style.maxHeight = Math.max(90,Math.min(260,(above ? box.top : below)-72))+'px';
++  typeQuery.value = initial;
++  typePopup.hidden = false;
++  typeButton.setAttribute('aria-expanded','true');
++  typeQuery.focus({preventScroll:true});
++  renderTypeChoices();
++}
++typeButton.onclick = () => typePopup.hidden ? openTypes() : closeTypes();
++typeButton.onkeydown = e => {
++  if (['ArrowDown','ArrowUp'].includes(e.key)) { e.preventDefault(); openTypes(); }
++  else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey){
++    e.preventDefault(); openTypes(e.key);
++  }
++};
++typeQuery.oninput = renderTypeChoices;
++typeQuery.onkeydown = e => {
++  if (e.isComposing) return;
++  const active = typeList.querySelector('.active');
++  if (e.key === 'Escape') closeTypes(true);
++  else if (e.key === 'Enter') active?.click();
++  else if (e.key === 'ArrowDown') highlightType(active?.nextElementSibling || typeList.firstElementChild);
++  else if (e.key === 'ArrowUp') highlightType(active?.previousElementSibling || typeList.lastElementChild);
++  else return;
++  e.preventDefault();
++};
++for (const event of ['pointerdown','focusin']){
++  document.addEventListener(event, e => {
++    if (!typePopup.hidden && !typeButton.parentElement.contains(e.target)) closeTypes();
++  });
++}
++groupFilter.onchange = () => {
++  currentGroup = groupFilter.value;
++  currentNameFilter = 'all';
++  applyPlanFilters();
++};
++
++const groupQuery = document.getElementById('groupQuery');
++const groupRows = document.getElementById('groupRows');
++const groupSave = document.getElementById('groupSave');
++const groupCancel = document.getElementById('groupCancel');
++const groupMessage = document.getElementById('groupMessage');
++const groupNames = document.getElementById('groupNames');
++let groupDraft = [];
++function groupChanges(){
++  return groupDraft.filter(r => r.input.value.trim() !== r.previous)
++    .map(r => ({type:r.type, previous:r.previous, group:r.input.value.trim()}));
++}
++function updateGroupStats(){
++  const n = groupChanges().length;
++  groupSave.disabled = !n;
++  const found = groupDraft.filter(r => !r.row.hidden).length;
++  document.getElementById('groupStats').textContent =
++    (found ? 'Показано ' + found + ' из ' + groupDraft.length : 'Ничего не найдено') +
++    (n ? ' · Изменено ' + n : '');
++}
++function fillGroupNames(){
++  const names = new Set(groupDraft.map(r => r.input.value.trim()).filter(Boolean));
++  groupNames.replaceChildren(...[...names].sort((a,b)=>a.localeCompare(b,'ru')).map(n=>new Option(n,n)));
++}
++groupEdit.onclick = () => {
++  if (!currentProfile?.is_admin) return;
++  groupQuery.value = groupMessage.textContent = '';
++  groupDraft = [...typeGroups].sort(([a],[b])=>a.localeCompare(b,'ru')).map(([type,previous])=>{
++    const row = document.createElement('label');
++    row.className = 'group-row';
++    const label = document.createElement('span');
++    label.textContent = type;
++    const input = document.createElement('input');
++    input.className = 'name-filter';
++    input.setAttribute('list','groupNames');
++    input.setAttribute('aria-label','Группа для «' + type + '»');
++    input.maxLength = 80;
++    input.autocomplete = 'off';
++    input.placeholder = 'Без группы';
++    input.value = previous;
++    input.oninput = () => {
++      row.classList.toggle('changed',input.value.trim() !== previous);
++      groupMessage.textContent = '';
++      updateGroupStats();
++    };
++    input.onchange = fillGroupNames;
++    row.append(label,input);
++    return {type,previous,row,input};
++  });
++  groupRows.replaceChildren(...groupDraft.map(r=>r.row));
++  fillGroupNames();
++  updateGroupStats();
++  groupDialog.showModal();
++  groupRows.scrollTop = 0;
++  groupQuery.focus();
++};
++groupQuery.oninput = () => {
++  const q = typeKey(groupQuery.value);
++  for (const r of groupDraft) r.row.hidden = !typeMatches(r.type,q) && !typeKey(r.input.value).includes(q);
++  groupRows.scrollTop = 0;
++  updateGroupStats();
++};
++groupCancel.onclick = () => groupDialog.close();
++groupDialog.oncancel = e => { if (groupDialog.inert || groupChanges().length) e.preventDefault(); };
++groupDialog.onclose = () => { groupRows.replaceChildren(); groupDraft = []; };
++groupSave.onclick = async () => {
++  const changes = groupChanges();
++  if (!changes.length || groupDialog.inert) return;
++  if (changes.some(c=>['все','все группы','без группы'].includes(typeKey(c.group)))){
++    groupMessage.textContent = 'Названия «Все», «Все группы» и «Без группы» зарезервированы. Для снятия группы оставьте поле пустым.';
++    return;
++  }
++  if (portalRefreshing || portalLoadInFlight || portalPendingWrites){
++    groupMessage.textContent = 'Идёт синхронизация. Повторите сохранение через несколько секунд.';
++    return;
++  }
++  groupDialog.inert = true;
++  groupSave.textContent = 'Сохранение…';
++  try {
++    const action = 'typeGroups.save';
++    const result = await portalEnqueueWrite(action, () => portalCall(action,{action,changes}));
++    typeGroups = new Map(Object.entries(result.typeGroups));
++    groupDialog.close();
++    applyPlanFilters();
++  } catch(e){
++    groupMessage.textContent = e.status === 409
++      ? 'Другой администратор изменил эту группу. Сверьте изменения после перезагрузки страницы.'
++      : e.status === 403 ? 'Изменять группы может только администратор.'
++      : 'Не удалось сохранить группы. Проверьте соединение и повторите попытку.';
++    if (e.status === 401){ groupDialog.close(); portalHandleAuthError(e,false); }
++  } finally {
++    groupDialog.inert = false;
++    groupSave.textContent = 'Сохранить';
++  }
++};
++
+ const lobbyFilter = document.getElementById('lobbyFilter');
+ lobbyFilter.addEventListener('click', () => {
+@@ -3394,11 +3656,22 @@
+   const counts = Object.create(null);
+   let total = 0;
+-  currentRooms().forEach(r => {
+-    const n = roomTypeName(r);
+-    if (!currentContractor || visibleStages(r).length){
+-      counts[n] = (counts[n] || 0) + 1;
+-      total++;
+-    }
+-  });
++  const eligible = currentRooms().filter(r => !currentContractor || visibleStages(r).length);
++  const groups = new Map();
++  for (const room of eligible){
++    const group = roomGroup(room);
++    groups.set(group,(groups.get(group) || 0) + 1);
++  }
++  if (!groups.has(currentGroup)) currentGroup = '';
++  groupFilter.replaceChildren(new Option('Все группы (' + eligible.length + ')',''));
++  for (const [group, count] of [...groups].sort(([a],[b])=>a.localeCompare(b,'ru'))){
++    groupFilter.add(new Option(group + ' (' + count + ')',group));
++  }
++  groupFilter.value = currentGroup;
++  for (const room of eligible){
++    if (!matchesGroup(room)) continue;
++    const n = roomTypeName(room);
++    counts[n] = (counts[n] || 0) + 1;
++    total++;
++  }
+   const types = Object.keys(counts).sort((a,b) => counts[b] - counts[a]);
+
+@@ -3418,4 +3691,6 @@
+   nameFilterEl.value = Object.hasOwn(counts, currentNameFilter) ? currentNameFilter : 'all';
+   currentNameFilter = nameFilterEl.value;
++  typeButton.textContent = nameFilterEl.selectedOptions[0].text;
++  if (!typePopup.hidden) renderTypeChoices();
+   lobbyFilter.hidden = !counts[LOBBY_TYPE];
+   lobbyFilter.setAttribute('aria-pressed', String(currentNameFilter === LOBBY_TYPE));
+@@ -3450,4 +3725,5 @@
+
+   for (const {floor, room, stages} of reportRooms()){
++    if (!matchesGroup(room)) continue;
+     const byId = Object.fromEntries(stages.map(s => [s.id, s]));
+     const row = [
+@@ -3542,4 +3818,5 @@
+
+ function showPortalGate(kind){
++  if (groupDialog.open) groupDialog.close();
+   const cfg = PORTAL_GATE_TEXTS[kind] || PORTAL_GATE_TEXTS.error;
+   document.getElementById('appRoot').classList.add('hidden');
+@@ -3598,4 +3875,5 @@
+
+ function portalApplyLoad(d){
++  if (d.typeGroups) typeGroups = new Map(Object.entries(d.typeGroups));
+   if (d.baseline) {
+     for (const key of Object.keys(FLOORS_DATA)) delete FLOORS_DATA[key];
+@@ -3688,5 +3966,5 @@
+ // Несохранённый ввод (комментарий, подрядчик, дата, номер контура) синхронизация перетирать не должна
+ function portalHasUnsavedInput(){
+-  if (workDialog.open) return true;
++  if (workDialog.open || groupDialog.open || !typePopup.hidden) return true;
+   const fields = document.querySelectorAll('#menu textarea, #menu input[type="text"], #menu input[type="date"], .bsr-contractor-input, #assignInput');
+   for (const el of fields){ if (el.value !== el.defaultValue) return true; }
+@@ -3787,5 +4065,5 @@
+ let portalRefreshing = false;
+
+-function portalSignature(){ return JSON.stringify([currentProfile?.companies ? FLOORS_DATA : null, overrides, assignments, manualRooms]); }
++function portalSignature(){ return JSON.stringify([[...typeGroups],currentProfile?.companies ? FLOORS_DATA : null, overrides, assignments, manualRooms]); }
+
+ async function portalRefresh(){
+@@ -3840,4 +4118,5 @@
+   Object.keys(PORTAL_CAPS).forEach(key => { PORTAL_CAPS[key] = capabilities?.[key] === true; });
+   currentProfile = profile;
++  groupEdit.hidden = !profile.is_admin || !data.typeGroups;
+   document.getElementById('userEmail').textContent = profile.name;
+   document.getElementById('userRole').textContent = roleLabel(profile);
