@@ -8,6 +8,36 @@ import shutil
 import subprocess
 
 
+LOBBY = 'Лифтовый холл'
+LOBBY_NAMES = {'Лифтовой холл', 'Тамбур-шлюз (ЛХ)', 'Тамбур-шлюз (ЛХ/ПБЗ)'}
+
+
+def prepare_lobbies(baseline):
+    """Единый тип для контуров чертежа и привязок из справочника."""
+    for entry in baseline['tableIndex'].values():
+        if entry['name'] in LOBBY_NAMES:
+            entry['name'] = LOBBY
+    for floor in baseline['floors'].values():
+        for room in floor['rooms']:
+            if (room.get('tableName') or room.get('name')) in LOBBY_NAMES:
+                room['name'] = room['tableName'] = LOBBY
+
+    # В исходном плане 1.-1.12 привязан к кладовой. Применяем поправку
+    # только к исходному ошибочному контуру и тем же стенам между шахтами.
+    floor = baseline['floors']['-1']
+    old = [[8040.8, 6453.3], [6164.8, 6453.3], [6164.8, 5953.3], [5864.8, 5953.3],
+           [5864.8, 4613.3], [8054.8, 4613.3], [8040.8, 6453.3]]
+    for room in floor['rooms']:
+        if room['id'] != '1.-1.12' or room['exterior'] != old or room.get('tableName') != LOBBY:
+            continue
+        outline = [[196353.7, 3258.3], [196353.7, 10393.3], [198703.7, 10393.3],
+                   [198703.7, 3258.3], [196353.7, 3258.3]]
+        if not all([p, q] in floor['walls'] or [q, p] in floor['walls']
+                   for p, q in zip(outline, outline[1:])):
+            raise ValueError('Изменились стены холла 1.-1.12. Проверьте привязку на плане.')
+        room['exterior'] = outline
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("plan_repository", type=Path, help="Локальная копия репозитория pip-boy-3000")
@@ -29,6 +59,7 @@ def main():
     if not match:
         parser.error('В плане не найдены исходные данные.')
     baseline = json.loads(match[1])
+    prepare_lobbies(baseline)
     (args.output / 'parkvis-plan.json').write_text(
         json.dumps(baseline, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     plan_text = plan_text[:match.start()] + 'const DATA = { floors: {}, tableIndex: {} };' + plan_text[match.end():]
