@@ -62,7 +62,7 @@
 -    #globalSummaryPanel{ top:156px; max-height:calc(100% - 172px); }
 -  }
 -
-@@ -1058,44 +998,89 @@
+@@ -1058,44 +998,113 @@
 -  #contractorFilter {
 -    --panel:#fff; --text:#101828; --border2:#d0d5dd; --r:8px; --h:40px;
 -    --acc:#2563eb; --acc-h:#1d4ed8; --acc-soft:#eaf0ff; --acc-line:#b9ccf9;
@@ -107,6 +107,30 @@
 -  #typeList .active{ background:#e9f0ff; }
 -  #typeList [role=option]:hover{ background:#dbe7fd; }
 -  #typeEmpty{ color:var(--ink-soft); }
++  /* Нижние углы плана. Между кнопкой привязки и масштабом оставляем 10 px. */
++  .layer-toggle,.select-mode-toggle{
++    top:auto;bottom:16px;width:148px;height:40px;gap:4px;
++  }
++  .layer-toggle{bottom:62px}
++  .layer-toggle button,.select-mode-toggle button{
++    flex:1;padding:0 4px;font-size:13px;
++  }
++  .draw-controls{right:60px;bottom:16px}
++  .draw-controls button{min-height:34px;padding:6px 10px;font-size:13px}
++  .draw-toolbar{
++    bottom:140px;width:max-content;max-width:calc(100% - 24px);
++    flex-wrap:wrap;justify-content:center;
++  }
++  .draw-toolbar,.draw-toolbar button{font-size:13px}
++  @media(max-width:420px){
++    .select-mode-toggle,.layer-toggle{left:8px;width:134px}
++    .zoom-controls{right:8px}
++    .draw-controls{right:50px;max-width:calc(100% - 200px)}
++    .draw-controls button{padding-inline:6px}
++  }
++  @media(max-width:860px) and (max-height:540px){
++    body .app{grid-template-rows:auto minmax(310px,57dvh) auto}
++  }
 +  /* Панель занимает отдельную строку, оставляя план и боковую аналитику доступными. */
 +  .app{grid-template-columns:minmax(0,1fr) 302px;grid-template-rows:auto minmax(0,1fr);height:100dvh}
 +  .filter-bar{grid-column:1/-1;position:relative;display:flex;align-items:center;gap:12px;
@@ -196,7 +220,7 @@
 +  @media(min-width:861px){
 +    #globalSummaryPanel{right:316px;top:143px;max-width:calc(100vw - 332px);max-height:calc(100dvh - 154px)}
 +  }
-@@ -1215,0 +1201,22 @@
+@@ -1215,0 +1225,22 @@
 +  <div class="filter-bar" id="filterBar" aria-label="Фильтры плана" role="group">
 +    <button id="filterToggle" aria-controls="filters" aria-expanded="false">Фильтры</button>
 +    <div id="filters"></div>
@@ -219,12 +243,12 @@
 +      </div>
 +    </section>
 +  </div>
-@@ -1219,4 +1225,0 @@
+@@ -1219,4 +1249,0 @@
 -    <div class="summary-tools">
 -      <select id="contractorFilter" aria-label="Подрядчик"></select>
 -      <button class="global-summary-btn" id="globalSummaryBtn" aria-controls="globalSummaryPanel" aria-expanded="false">Общая сводка</button>
 -    </div>
-@@ -1277,11 +1280 @@
+@@ -1277,11 +1304 @@
 -    <header>
 -      <h1>Учёт выполненных работ</h1>
 -      <p>Все захватки, этаж <span id="floorLabel">−3</span>. Цвет и данные — из таблицы работ. Клик по помещению — подробности.</p>
@@ -237,9 +261,9 @@
 -      <div class="search-suggestion-list hidden" id="searchSuggestions"></div>
 -    </div>
 +    <header><h1>Аналитика · этаж <span id="floorLabel">−1</span></h1></header>
-@@ -1291,0 +1285 @@
+@@ -1291,0 +1309 @@
 +      <button id="onlySelection">Только выделенные</button>
-@@ -1295,23 +1289 @@
+@@ -1295,23 +1313 @@
 -      <h2>Вид работ</h2>
 -      <div id="stageFilter" class="stage-filter"></div>
 -    </div>
@@ -264,17 +288,17 @@
 -    <div class="card">
 -      <h2>Готовность объекта</h2>
 +      <h2>Готовность этажа</h2>
-@@ -1330,4 +1302 @@
+@@ -1330,4 +1326 @@
 -    <div class="card" id="manualCard" style="display:none;">
 -      <h2>Привязаны вручную</h2>
 -      <div id="manualList"></div>
 -    </div>
 +    <div class="card"><h2>Выполнение по видам работ</h2><div id="floorBreakdown"></div></div>
-@@ -1466 +1435,2 @@
+@@ -1466 +1459,2 @@
 -let currentStageFilter = 'all'; // 'all' или id из STAGE_ORDER
 +const filters = {contractor:new Set(), group:new Set(), type:new Set(), work:new Set(), room:new Set()};
 +const stagesByContractor = new Map();
-@@ -1468 +1438,6 @@
+@@ -1468 +1462,6 @@
 -let currentGroup = '';
 +const LOBBY_TYPE = 'Гостевой холл';
 +let excludeRooms = false;
@@ -282,7 +306,7 @@
 +const hasFilters = () => Object.values(filters).some(set => set.size);
 +const includesValue = (set, value) => !set.size || set.has(value);
 +function roomTypeName(room){ return room.tableName || room.name || '—'; }
-@@ -1470,12 +1445,4 @@
+@@ -1470,12 +1469,4 @@
 -function matchesGroup(room){ return !currentGroup || roomGroup(room) === currentGroup; }
 -const LOBBY_TYPE = 'Гостевой холл';
 -let currentNameFilter = 'all'; // 'all' или конкретное "Наименование" из таблицы
@@ -299,7 +323,7 @@
 +function matchesRoomType(room){
 +  return matchesGroup(room) && includesValue(filters.type,roomTypeName(room));
 +}
-@@ -1483,42 +1450,7 @@
+@@ -1483,42 +1474,7 @@
 -  if (!currentContractor) return STAGE_ORDER;
 -  const ids = stagesByContractor.get(currentContractor);
 -  return STAGE_ORDER.filter(def => ids?.has(def.id));
@@ -349,7 +373,7 @@
 +  return contractorWorkTypes().filter(def => includesValue(filters.work,def.id));
 +}
 +function visibleStages(room){
-@@ -1526,19 +1458,12 @@
+@@ -1526,19 +1482,12 @@
 -  return currentContractor
 -    ? stages.filter(s => s.applicable && s.contractor === currentContractor)
 -    : stages;
@@ -381,10 +405,10 @@
 +function matchesRoomFilters(room, stages = visibleStages(room)){
 +  return matchesRoomType(room) && matchesWork(stages) && matchesNumber(room);
 +}
-@@ -1546 +1471 @@
+@@ -1546 +1495 @@
 -  return currentRooms().filter(matchesRoomFilters);
 +  return currentRooms().filter(r => matchesRoomFilters(r));
-@@ -2040,9 +1965,23 @@
+@@ -2040,9 +1989,23 @@
 -function filterTitleSuffix(){
 -  const parts = [];
 -  if (currentStageFilter !== 'all'){
@@ -417,70 +441,106 @@
 +  }
 +  target.innerHTML=html.join('');
 +  target.parentElement.hidden=!html.length;
-@@ -2063 +2002 @@
+@@ -2063 +2026 @@
 -    titleEl.textContent = 'Сводка' + filterTitleSuffix();
 +    titleEl.textContent = filters.work.size>1 ? 'По выбранным работам · '+filters.work.size : 'Сводка по помещениям';
-@@ -2074,2 +2013,2 @@
+@@ -2074,2 +2037,2 @@
 -    titleEl.textContent = [stageDef?.label || 'Вид работ', currentGroup !== currentNameFilter && currentGroup, currentNameFilter !== 'all' && currentNameFilter].filter(Boolean).join(' · ');
 -    const statuses = currentContractor ? ['done','pending'] : ['done','pending','unassigned'];
 +    titleEl.textContent = stageDef?.label || 'Вид работ';
 +    const statuses = filters.contractor.size ? ['done','pending'] : ['done','pending','unassigned'];
-@@ -2113,2 +2052,2 @@
+@@ -2113,2 +2076,2 @@
 -      const stages = contractorStages(room);
 -      if (currentContractor && !stages.length) continue;
 +      const stages = visibleStages(room);
 +      if (!matchesRoomFilters(room,stages)) continue;
-@@ -2130 +2069 @@
+@@ -2130 +2093 @@
 -  const byStage = new Map(contractorWorkTypes().map(def => [def.id, {label:def.label, ...totals()}]));
 +  const byStage = new Map(selectedWorkTypes().map(def => [def.id, {label:def.label, ...totals()}]));
-@@ -2132 +2070,0 @@
+@@ -2132 +2094,0 @@
 -    if (!matchesRoomType(room)) continue;
-@@ -2170 +2108 @@
+@@ -2170 +2132 @@
 -  const scope = [currentContractor, currentGroup !== currentNameFilter && currentGroup, currentNameFilter === 'all' ? '' : currentNameFilter].filter(Boolean);
 +  const scope = scopeLabels();
-@@ -2182,0 +2121,4 @@
+@@ -2183 +2145,9 @@
+-  globalSummaryOpen = !globalSummaryOpen;
 +  if (matchMedia('(max-width:860px)').matches) {
 +    byId('filters').classList.remove('open');
 +    byId('filterToggle').setAttribute('aria-expanded','false');
 +  }
-@@ -2220 +2162 @@
++  setGlobalSummaryOpen(!globalSummaryOpen);
++});
++
++function setGlobalSummaryOpen(open){
++  globalSummaryOpen = open;
+@@ -2187 +2157 @@
+-});
++}
+@@ -2220 +2190 @@
 -let highlightId = null;
 +
-@@ -2311 +2253 @@
+@@ -2311 +2281 @@
 -  const rooms = currentContractor ? filteredRooms() : currentRooms();
 +  const rooms = filteredRooms();
-@@ -2338,3 +2280 @@
+@@ -2338,3 +2308 @@
 -    const isDimmed = highlightId ? room.id !== highlightId : (!currentContractor && !matchesRoomFilters(room));
 -    if (isDimmed) cls += ' dim';
 -    else if (currentNameFilter === LOBBY_TYPE && matchesRoomType(room)) cls += ' lobby-match';
 +    if (filters.type.has(LOBBY_TYPE) && roomTypeName(room) === LOBBY_TYPE) cls += ' lobby-match';
-@@ -2383 +2323 @@
+@@ -2383 +2351 @@
 -  if (currentContractor && !total){
 +  if (!total){
-@@ -2409 +2349 @@
+@@ -2409 +2377 @@
 -  unmatchedList.closest('.card').hidden = !ids.length;
 +  unmatchedList.closest('.card').hidden = !ids.length || !canEditContours();
-@@ -2430,0 +2371 @@
+@@ -2430,0 +2399 @@
 +  renderFloorBreakdown();
-@@ -2615 +2556 @@
+@@ -2615 +2584 @@
 -  if ((currentGroup || currentContractor) && !matchesRoomFilters(room)){
 +  if (!matchesRoomFilters(room)){
-@@ -2630 +2571 @@
+@@ -2630 +2599 @@
 -  if (!menu.contains(e.target)){
 +  if (!menu.contains(e.target) && !menu.classList.contains('hidden')){
-@@ -2842 +2783 @@
+@@ -2791,0 +2761 @@
++  e.preventDefault(); // Не запускать выделение текста и перетаскивание браузера.
+@@ -2804 +2774 @@
+-    finishBoxSelection(e.clientX, e.clientY, boxStart.additive);
++    if (evt === 'pointerup') finishBoxSelection(e.clientX, e.clientY, boxStart.additive);
+@@ -2842 +2812 @@
 -  workCompany.value = currentContractor;
 +  workCompany.value = filters.contractor.size===1 ? [...filters.contractor][0] : '';
-@@ -3120 +3061 @@
+@@ -3004,0 +2975,21 @@
++document.addEventListener('keydown', e => {
++  // У фильтров и диалогов своё закрытие. Черновик ручного контура не трогаем.
++  if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || e.repeat ||
++      document.querySelector('dialog[open]') || !assignPanel.classList.contains('hidden')) return;
++
++  if (globalSummaryOpen) {
++    const restoreFocus = document.getElementById('globalSummaryPanel').contains(document.activeElement);
++    setGlobalSummaryOpen(false);
++    if (restoreFocus) document.getElementById('globalSummaryBtn').focus({preventScroll:true});
++  }
++  if (boxStart) {
++    boxStart = null;
++    marqueeEl.classList.add('hidden');
++  }
++  if (selectedRoomId !== null || selectedIds.size) {
++    selectedRoomId = null;
++    closeMenu();
++    clearSelection();
++  }
++});
++
+@@ -3120 +3111 @@
 -  if (currentContractor) selectedIds.clear();
 +  if (filters.contractor.size) selectedIds.clear();
-@@ -3258 +3199 @@
+@@ -3258 +3249 @@
 -  const matches = !(currentGroup || currentContractor) || matchesRoomFilters(buildManualRoomObject(id, []));
 +  const matches = !hasFilters() || matchesRoomFilters(buildManualRoomObject(id, []));
-@@ -3271 +3212 @@
+@@ -3271 +3262 @@
 -  if (!id || ((currentGroup || currentContractor) && !matchesRoomFilters(buildManualRoomObject(id, [])))) { assignInput.focus(); return; }
 +  if (!id || (hasFilters() && !matchesRoomFilters(buildManualRoomObject(id, [])))) { assignInput.focus(); return; }
-@@ -3294,32 +3235,4 @@
+@@ -3294,32 +3285,4 @@
 -function renderManualList(){
 -  const card = document.getElementById('manualCard');
 -  const listEl = document.getElementById('manualList');
@@ -517,10 +577,10 @@
 +  if (!rooms.length) return;
 +  const points=rooms.flatMap(room=>room.exterior);
 +  const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
-@@ -3335 +3248 @@
+@@ -3335 +3298 @@
 -  const MARGIN = 2.5;       // во сколько раз видимая область больше самого помещения
 +  const MARGIN = rooms.length===1 ? 2.5 : 1.18;       // во сколько раз видимая область больше самого помещения
-@@ -3346,74 +3258,0 @@
+@@ -3346,74 +3308,0 @@
 -
 -function searchMatches(query){
 -  const q = query.toLowerCase();
@@ -595,14 +655,14 @@
 -    searchSuggestions.classList.add('hidden');
 -  }
 -});
-@@ -3430 +3268,0 @@
+@@ -3430 +3318,0 @@
 -  highlightId = null;
-@@ -3433,2 +3270,0 @@
+@@ -3433,2 +3320,0 @@
 -  searchInput.value = '';
 -  if (currentNameFilter !== LOBBY_TYPE) currentNameFilter = 'all';
-@@ -3441,0 +3278 @@
+@@ -3441,0 +3328 @@
 +  if (filters.room.size && !excludeRooms) focusRooms(filteredRooms());
-@@ -3458,0 +3296,60 @@
+@@ -3458,0 +3346,60 @@
 +const filterLabels = {contractor:'Подрядчик',group:'Группа',type:'Тип помещения',work:'Вид работ',room:'№ помещения'};
 +const filterButtons = {};
 +const byId = id => document.getElementById(id);
@@ -663,16 +723,16 @@
 +  }
 +  if (openFilter){ options=choices(openFilter);renderChoices(); }
 +}
-@@ -3460,5 +3357 @@
+@@ -3460,5 +3407 @@
 -  refreshRoomLists();
 -  highlightId = null;
 -  searchInput.value = '';
 -  searchSuggestions.classList.add('hidden');
 -  selectedRoomId = null;
 +  selectedRoomId=null;
-@@ -3467,0 +3361 @@
+@@ -3467,0 +3411 @@
 +  syncFilters();
-@@ -3470,4 +3364,151 @@
+@@ -3470,4 +3414,151 @@
 -
 -contractorFilter.addEventListener('change', () => {
 -  currentContractor = contractorFilter.value;
@@ -828,7 +888,7 @@
 +  pendingList=false;
 +  const set=filters[openFilter];
 +  if (checked) set.add(value);else set.delete(value);
-@@ -3474,0 +3516,54 @@
+@@ -3474,0 +3566,54 @@
 +  syncChoices();
 +}
 +pickList.onchange=e=>changeChoice(e.target.value,e.target.checked);
@@ -883,7 +943,7 @@
 +};
 +for (const event of ['pointerdown','focusin']) document.addEventListener(event,e=>{
 +  if (!filterPopup.contains(e.target) && !byId('filters').contains(e.target)) closePicker();
-@@ -3476,94 +3571,15 @@
+@@ -3476,94 +3621,15 @@
 -
 -function setStageFilter(id){
 -  currentStageFilter = id;
@@ -993,7 +1053,7 @@
 +  if (globalSummaryOpen) byId('globalSummaryBtn').click();
 +  const expanded=byId('filters').classList.toggle('open');
 +  byId('filterToggle').setAttribute('aria-expanded',String(expanded));
-@@ -3571,10 +3587,4 @@
+@@ -3571,10 +3637,4 @@
 -typeQuery.oninput = renderTypeChoices;
 -typeQuery.onkeydown = e => {
 -  if (e.isComposing) return;
@@ -1008,7 +1068,7 @@
 +  closePicker();
 +  for (const set of Object.values(filters)) set.clear();
 +  applyPlanFilters();fitToView();
-@@ -3582,9 +3592,3 @@
+@@ -3582,9 +3642,3 @@
 -for (const event of ['pointerdown','focusin']){
 -  document.addEventListener(event, e => {
 -    if (!typePopup.hidden && !typeButton.parentElement.contains(e.target)) closeTypes();
@@ -1021,9 +1081,9 @@
 +byId('onlySelection').onclick=()=>{
 +  filters.room=new Set(selectedIds);excludeRooms=false;applyPlanFilters();
 +  focusRooms(filteredRooms());
-@@ -3616,0 +3621 @@
+@@ -3616,0 +3671 @@
 +  closePicker();
-@@ -3688,64 +3692,0 @@
+@@ -3688,64 +3742,0 @@
 -const lobbyFilter = document.getElementById('lobbyFilter');
 -lobbyFilter.addEventListener('click', () => {
 -  currentNameFilter = currentNameFilter === LOBBY_TYPE ? 'all' : LOBBY_TYPE;
@@ -1088,22 +1148,22 @@
 -  applyPlanFilters();
 -});
 -
-@@ -3753 +3693,0 @@
+@@ -3753 +3743,0 @@
 -
-@@ -3763 +3703 @@
+@@ -3763 +3753 @@
 -  const workTypes = contractorWorkTypes();
 +  const workTypes = selectedWorkTypes();
-@@ -3772 +3711,0 @@
+@@ -3772 +3761,0 @@
 -    if (!matchesGroup(room)) continue;
-@@ -3867,0 +3807 @@
+@@ -3867,0 +3857 @@
 +  closePicker();
-@@ -4018 +3958 @@
+@@ -4018 +4008 @@
 -  if (workDialog.open || groupDialog.open || !typePopup.hidden) return true;
 +  if (workDialog.open || groupDialog.open || !filterPopup.hidden) return true;
-@@ -4170 +4110 @@
+@@ -4170 +4160 @@
 -  groupEdit.hidden = !profile.is_admin || !data.typeGroups;
 +  groupEditingEnabled = !!(profile.is_admin && data.typeGroups);
-@@ -4317 +4256,0 @@
+@@ -4317 +4306,0 @@
 -  renderManualList();
-@@ -4341 +4279,0 @@
+@@ -4341 +4329,0 @@
 -  renderManualList();
