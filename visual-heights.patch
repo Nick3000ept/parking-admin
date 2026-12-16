@@ -1,0 +1,129 @@
+--- plan/index.html
++++ plan/index.html
+@@ -919,4 +919,11 @@
+     padding:0;
+   }
++  .room-measure{
++    margin:0 6px 8px; padding:8px 10px; background:#edf3fa;
++    border-radius:6px; font-size:12px; line-height:1.45; color:var(--ink-soft);
++    font-variant-numeric:tabular-nums;
++  }
++  .room-measure b{ color:var(--ink); }
++  .room-measure .wall-measure{ border-top:1px solid #d3deec; margin-top:5px; padding-top:5px; }
+   .menu-meta{
+     font-size:11px;
+@@ -2007,4 +2014,5 @@
+ const WALL_HEIGHT = 2.8;
+ let projectWallAreas = new Map();
++let roomHeights = new Map();
+
+ function roomPerimeter(room){
+@@ -2126,5 +2134,9 @@
+     add(overall, area, effectivePercent(room, stages) === 100);
+     for (const stage of stages){
+-      if (stage.applicable) add(byStage.get(stage.id), workArea(room,stage.id), stage.done);
++      if (stage.applicable){
++        const row = byStage.get(stage.id);
++        add(row, workArea(room,stage.id), stage.done);
++        if (stage.id === 'paint_wall' && !roomHeights.get(room.id)?.parts) row.estimated = (row.estimated || 0) + 1;
++      }
+     }
+   }
+@@ -2158,7 +2170,9 @@
+   const scope = [currentContractor, currentGroup !== currentNameFilter && currentGroup, currentNameFilter === 'all' ? '' : currentNameFilter].filter(Boolean);
+   document.getElementById('globalSummaryTitle').textContent = ['Общая сводка по всем этажам', ...scope].join(' · ');
+-  document.getElementById('globalSummaryTable').innerHTML = globalTable(
+-    computeGlobalSummary(), document.getElementById('summaryArea').checked
+-  );
++  const summary = computeGlobalSummary();
++  const area = document.getElementById('summaryArea').checked;
++  const estimated = summary.stages.find(row => row.estimated)?.estimated;
++  const note = area && estimated ? '<div class="menu-meta">Стены по прежней оценке · ' + fmtCount(estimated) + ' пом.</div>' : '';
++  document.getElementById('globalSummaryTable').innerHTML = globalTable(summary, area) + note;
+   panel.classList.remove('hidden');
+ }
+@@ -2418,4 +2432,37 @@
+ }
+
++const measurement = n => (n / 1000).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:3});
++function wallBasis(room){
++  if (roomHeights.get(room.id)?.parts) return 'Расчёт по КЖ';
++  return projectWallAreas.has(room.id) ? 'Оценка по ведомости АР-П3' : 'Оценка при 2,8 м';
++}
++
++function roomMeasurements(room, showWalls){
++  const h = roomHeights.get(room.id);
++  const known = h?.height != null;
++  let html = '<div class="room-measure">';
++  html += '<b>Высота до плиты · ' + (known ? measurement(h.height) + ' м' : 'нет данных') + '</b>';
++  if (known){
++    const floor = h.nominal ? 'Пол расчётный' : 'Пол';
++    html += `<div>${floor} ${measurement(h.floor)} м · низ плиты ${measurement(h.floor+h.height)} м</div>`;
++  }
++  if (h?.ceiling) html += `<div>До подвесного потолка · ${measurement(h.ceiling)} м</div>`;
++  if (h?.note) html += '<div>' + escapeHtml(h.note) + '</div>';
++  if (showWalls){
++    const area = wallArea(room).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:3});
++    html += `<div class="wall-measure"><b>Стены · ${area} м²</b><div>${wallBasis(room)}</div></div>`;
++    if (h?.parts){
++      const terms = h.parts.map(([top,len]) => measurement(len) + ' м × ' + measurement(top-h.floor) + ' м');
++      html += '<div>' + terms.join(' + ') + '</div>';
++      if (h.approximate) html += '<div>Часть контура по габаритам КЖ</div>';
++      if (roomTypeName(room) === 'Кладовая') html += '<div>По полному периметру до перекрытия</div>';
++    } else if (!projectWallAreas.has(room.id)){
++      const perim = roomPerimeter(room).toLocaleString('ru-RU', {maximumFractionDigits:2});
++      html += `<div>${perim} м × ${WALL_HEIGHT.toLocaleString('ru-RU')} м</div>`;
++    }
++  }
++  return html + '</div>';
++}
++
+ function openMenu(room, evt){
+   selectedRoomId = room.id;
+@@ -2436,14 +2483,5 @@
+   const stages = visibleStages(room);
+   const applicableStages = stages.filter(s => s.applicable);
+-  if (applicableStages.some(s => s.id === 'paint_wall')){
+-    if (projectWallAreas.has(room.id)){
+-      const area = wallArea(room).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2});
+-      html += `<div class="menu-meta wall-measure">Стены · ${area} м² · расчёт по ведомости АР-П3</div>`;
+-    } else {
+-      const perim = roomPerimeter(room).toLocaleString('ru-RU', {maximumFractionDigits:2});
+-      const height = WALL_HEIGHT.toLocaleString('ru-RU');
+-      html += `<div class="menu-meta wall-measure">Стены${room.perimeter ? '' : ' по контуру'} · ${perim} м × ${height} м ≈ ${fmtArea(wallArea(room))} м²</div>`;
+-    }
+-  }
++  html += roomMeasurements(room, applicableStages.some(s => s.id === 'paint_wall'));
+
+   if (canAddWork()) html += '<button type="button" class="work-btn add" data-add-work>+ Добавить работу</button>';
+@@ -3727,5 +3765,6 @@
+     ...workTypes.map(s => s.label), 'Готовность, %'];
+   const exportWalls = workTypes.some(s => s.id === 'paint_wall');
+-  if (exportWalls) header.push('Площадь стен, м²');
++  header.push('Высота до плиты, м', 'Отметка пола, м', 'Основание отметки пола', 'До подвесного потолка, м');
++  if (exportWalls) header.push('Расчёт стен', 'Площадь стен, м²');
+   const lines = [header.map(csvEscape).join(';')];
+
+@@ -3743,5 +3782,8 @@
+     });
+     row.push(effectivePercent(room, stages) ?? '');
+-    if (exportWalls) row.push(byId.paint_wall?.applicable
++    const h = roomHeights.get(room.id);
++    row.push(h?.height ? measurement(h.height) : '', h ? measurement(h.floor) : '',
++      h ? (h.nominal ? 'Расчётная' : 'АР-П3') : '', h?.ceiling ? measurement(h.ceiling) : '');
++    if (exportWalls) row.push(byId.paint_wall?.applicable ? wallBasis(room) : '', byId.paint_wall?.applicable
+       ? wallArea(room).toLocaleString('ru-RU',{useGrouping:false,maximumFractionDigits:3}) : '');
+     lines.push(row.map(csvEscape).join(';'));
+@@ -3883,4 +3925,5 @@
+   if (d.typeGroups) typeGroups = new Map(Object.entries(d.typeGroups));
+   projectWallAreas = new Map(Object.entries(d.wallAreas || {}));
++  roomHeights = new Map(Object.entries(d.roomHeights || {}));
+   if (d.baseline) {
+     for (const key of Object.keys(FLOORS_DATA)) delete FLOORS_DATA[key];
+@@ -4072,5 +4115,5 @@
+ let portalRefreshing = false;
+
+-function portalSignature(){ return JSON.stringify([[...typeGroups],[...projectWallAreas],currentProfile?.companies ? FLOORS_DATA : null, overrides, assignments, manualRooms]); }
++function portalSignature(){ return JSON.stringify([[...typeGroups],[...projectWallAreas],[...roomHeights],currentProfile?.companies ? FLOORS_DATA : null, overrides, assignments, manualRooms]); }
+
+ async function portalRefresh(){

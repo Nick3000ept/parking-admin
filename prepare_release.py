@@ -101,6 +101,8 @@ def main():
     subprocess.run(["patch", "--batch", "--forward", "--fuzz=0", str(plan_path), "-i", str(work_patch)], check=True)
     type_patch = Path(__file__).with_name('visual-type-groups.patch')
     subprocess.run(["patch", "--batch", "--forward", "--fuzz=0", str(plan_path), "-i", str(type_patch)], check=True)
+    height_patch = Path(__file__).with_name('visual-heights.patch')
+    subprocess.run(["patch", "--batch", "--forward", "--fuzz=0", str(plan_path), "-i", str(height_patch)], check=True)
     shutil.copyfile(Path(__file__).with_name("index.html"), args.output / "index.html")
     print(f"{args.output} — план этажей из коммита {revision}")
 
