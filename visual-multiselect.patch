@@ -1,0 +1,1109 @@
+--- a/plan/index.html
++++ b/plan/index.html
+@@ -470,51 +469,0 @@
+-  .manual-list-item{
+-    display:flex;
+-    align-items:center;
+-    gap:8px;
+-    font-size:12px;
+-    padding:5px 0;
+-    border-bottom:1px solid var(--app-bg);
+-  }
+-  .manual-list-item:last-child{ border-bottom:none; }
+-  .manual-list-item .mid{ font-family:'IBM Plex Mono', monospace; font-weight:600; }
+-  .manual-list-item .mname{ color:var(--ink-soft); flex:1; }
+-  .manual-list-item button{
+-    border:none; background:none; color:#B5502F; cursor:pointer; font-size:14px; padding:2px 6px;
+-  }
+-
+-  .search-suggestions{
+-    position:relative;
+-  }
+-  .search-suggestion-list{
+-    position:absolute;
+-    top:2px; left:0; right:0;
+-    background:var(--panel);
+-    border:1px solid var(--border);
+-    border-radius:6px;
+-    box-shadow: 0 8px 20px rgba(22,50,79,0.15);
+-    z-index:20;
+-    max-height:280px;
+-    overflow-y:auto;
+-  }
+-  .search-suggestion-list.hidden{ display:none; }
+-  .search-suggestion-item{
+-    padding:8px 10px;
+-    font-size:12.5px;
+-    cursor:pointer;
+-    border-bottom:1px solid var(--app-bg);
+-  }
+-  .search-suggestion-item:last-child{ border-bottom:none; }
+-  .search-suggestion-item:hover{ background:var(--app-bg); }
+-  .search-suggestion-item .sid{ font-family:'IBM Plex Mono', monospace; font-weight:600; color:var(--ink); }
+-  .search-suggestion-item .sname{ color:var(--ink-soft); margin-left:6px; }
+-  .search-suggestion-item .sfloor{ float:right; color:var(--ink-soft); font-size:11px; }
+-  .summary-tools{
+-    position:absolute;
+-    top:16px;
+-    right:16px;
+-    z-index:10;
+-    display:flex;
+-    gap:8px;
+-    width:min(392px, calc(50% - 96px));
+-  }
+-  .summary-tools select{ min-width:0; }
+@@ -535,9 +483,0 @@
+-  @media (max-width:1160px){
+-    #floorToggle{ left:160px; transform:none; }
+-    .summary-tools{ width:min(360px, calc(100% - 320px)); }
+-  }
+-  @media (max-width:660px){
+-    .summary-tools{ top:108px; width:calc(100% - 32px); }
+-    #globalSummaryPanel{ top:156px; max-height:calc(100% - 172px); }
+-  }
+-
+@@ -1058,44 +998,89 @@
+-  #contractorFilter {
+-    --panel:#fff; --text:#101828; --border2:#d0d5dd; --r:8px; --h:40px;
+-    --acc:#2563eb; --acc-h:#1d4ed8; --acc-soft:#eaf0ff; --acc-line:#b9ccf9;
+-    --shadow-sm:0 1px 2px rgba(16,24,40,.06); --ring:0 0 0 3px rgba(37,99,235,.2);
+-    box-sizing:border-box; text-overflow:ellipsis;
+-  }
+-  #contractorFilter{font-family:inherit;font-size:14px;line-height:1.4;color:var(--text);height:var(--h);padding:0 12px;background:var(--panel);border:1px solid var(--border2);border-radius:var(--r);width:100%;box-shadow:var(--shadow-sm);transition:border-color .12s,box-shadow .12s}
+-  #contractorFilter{appearance:none;-webkit-appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23667085' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;cursor:pointer}
+-  #contractorFilter:hover{border-color:#b8c0cc}
+-  #contractorFilter:focus{outline:none;border-color:var(--acc);box-shadow:var(--ring)}
+-  #contractorFilter.set{background-color:var(--acc-soft);border-color:var(--acc-line);color:var(--acc-h);font-weight:500}
+-  #lobbyFilter{
+-    --panel3:#eef0f3; --text2:#344054; --border2:#d0d5dd; --acc:#2563eb;
+-    --text:#101828; --muted:#667085; --h-sm:32px;
+-    margin-top:8px;
+-  }
+-  .mbtn:not([hidden]){
+-    display:inline-flex; align-items:center; height:var(--h-sm); padding:0 14px; border-radius:999px;
+-    border:1px solid var(--border2); background:var(--panel3); color:var(--text2); font:inherit; font-size:13px; cursor:pointer;
+-  }
+-  .mbtn:hover{ color:var(--text); border-color:var(--muted); }
+-  .mbtn[aria-pressed="true"]{ background:var(--acc); border-color:var(--acc); color:var(--panel); }
+-  .mbtn:focus-visible{ outline:2px solid var(--acc); outline-offset:2px; }
+-  .group-heading{ display:flex; align-items:baseline; justify-content:space-between; }
+-  #groupEdit{ color:#2256c4; background:none; padding:0; border:0; font-family:inherit; font-size:12px; font-weight:500; cursor:pointer; }
+-  #groupEdit:hover{ text-decoration:underline; }
+-  #typeHeading{ margin-top:14px; }
+-  .type-picker{ position:relative; }
+-  #typeButton{ text-align:left; padding-right:28px; position:relative; cursor:pointer; overflow-wrap:anywhere; }
+-  #typeButton::after{ content:''; position:absolute; right:12px; top:42%; width:6px; height:6px;
+-    border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
+-  #typeButton[aria-expanded=true], #typeQuery:focus{ border-color:#4274d5; box-shadow:0 0 0 2px #2563eb20; }
+-  #typePopup{ position:absolute; top:calc(100% + 5px); left:-6px; right:-6px; z-index:32;
+-    padding:7px; background:white; border:1px solid var(--border); border-radius:8px;
+-    box-shadow:0 8px 26px #16324f28; font-size:13px; }
+-  #typePopup.above{ top:auto; bottom:calc(100% + 5px); }
+-  #typeQuery{ margin-bottom:5px; }
+-  #typeList{ overflow-y:auto; overscroll-behavior:contain; }
+-  #typeList [role=option], #typeEmpty{ padding:8px; border-radius:5px; overflow-wrap:anywhere; }
+-  #typeList [role=option]{ cursor:pointer; }
+-  #typeList [aria-selected=true]{ color:#1e50bb; font-weight:600; }
+-  #typeList .active{ background:#e9f0ff; }
+-  #typeList [role=option]:hover{ background:#dbe7fd; }
+-  #typeEmpty{ color:var(--ink-soft); }
++  /* Панель занимает отдельную строку, оставляя план и боковую аналитику доступными. */
++  .app{grid-template-columns:minmax(0,1fr) 302px;grid-template-rows:auto minmax(0,1fr);height:100dvh}
++  .filter-bar{grid-column:1/-1;position:relative;display:flex;align-items:center;gap:12px;
++    background:var(--panel);padding:12px 16px;border-bottom:1px solid var(--border);z-index:38}
++  #filters{display:grid;grid-template-columns:1.04fr .86fr 1.24fr 1.14fr 1.08fr;gap:8px;
++    flex:1;min-width:0;max-width:1130px}
++  .filter-bar button,.filter-bar input,.filter-bar textarea,#onlySelection{font:inherit;color:inherit}
++  .filter-bar button,#onlySelection{cursor:pointer}
++  .filter-bar button:disabled{opacity:.5;cursor:default}
++  .filter-bar button:focus-visible,#onlySelection:focus-visible{outline:2px solid #2966dd;outline-offset:2px}
++  #filters button,#filterToggle,#pickDone,#onlySelection{font-size:13px;border:1px solid var(--border);
++    border-radius:8px;background:white;padding:8px 11px;text-align:left}
++  #filters button{min-width:0;position:relative;padding:6px 24px 6px 11px}
++  #filters button::after{content:'';position:absolute;right:11px;top:44%;width:6px;height:6px;
++    border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
++  #filters span,#filters b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
++  #filters span{font-size:11.5px;color:var(--ink-soft);line-height:16px}
++  #filters b{font-weight:600;line-height:19px}
++  #filters button:hover,#filters [aria-expanded=true],#filters .set,#filterToggle.set,#onlySelection:hover{
++    background:#edf3ff;border-color:#acc6ff;color:#184eb9}
++  #filters .set span{color:#315db5}
++  #filters [aria-expanded=true]{box-shadow:0 0 0 2px #2563eb20}
++  #filterToggle{display:none}
++  #globalSummaryBtn{margin-left:auto;background:var(--ink);color:white;font-size:14px;font-weight:600;height:46px}
++  #globalSummaryBtn:hover,#globalSummaryBtn.active{background:#2159b7}
++  #globalSummaryPanel{position:fixed;top:80px;right:16px;z-index:35;max-height:calc(100dvh - 95px)}
++  #globalSummaryTitle{overflow-wrap:anywhere}
++  #clearFilters,#filterPopup button:not(#pickDone){font-size:13px;color:#2156b4;background:none;
++    border:none;padding:6px 2px;font-weight:500}
++  #filterPopup[hidden],.filter-bar [hidden]{display:none!important}
++  #filterPopup{position:fixed;display:flex;flex-direction:column;gap:8px;padding:12px;
++    width:min(366px,calc(100vw - 20px));font-size:14px;
++    border:1px solid var(--border);border-radius:12px;background:white;box-shadow:0 12px 36px #142f5326}
++  #filterPopup.room-picker{width:min(440px,calc(100vw - 20px))}
++  #pickQuery,#searchInput{padding:9px 10px;border:1px solid var(--border);border-radius:6px;
++    display:block;width:100%;min-height:38px;resize:none;flex:none}
++  #pickQuery:focus,#searchInput:focus{outline:2px solid #aecaff}
++  #pickList{overflow:auto;overscroll-behavior:contain;min-height:38px;max-height:350px}
++  #pickList label{display:flex;align-items:center;gap:9px;min-height:36px;padding:7px;
++    border-radius:6px;cursor:pointer;line-height:1.3;overflow-wrap:anywhere}
++  #pickList label:hover,#pickList label:focus-within{background:#f1f5fb}
++  #pickList label:has(:checked){background:#e8f0ff;color:#184eb9}
++  #pickList small{margin-left:auto;white-space:nowrap;color:var(--ink-soft)}
++  #pickList b{white-space:nowrap;font-size:13px}
++  #filterPopup input[type=checkbox]{margin:0;accent-color:#245ad1;width:16px;height:16px;flex:none}
++  .pick-line,#excludeLabel{display:flex;align-items:center;justify-content:space-between;gap:8px}
++  #excludeLabel,#pickHelp{font-size:12px;color:var(--ink-soft)}
++  #pickHelp{overflow:auto;max-height:55px;overflow-wrap:anywhere}
++  #pickHelp.warn{color:#a34817}
++  .pick-foot{padding-top:9px;border-top:1px solid var(--border)}
++  #filterPopup #pickDone{background:var(--ink);color:#fff;padding-inline:16px}
++  #filterPopup #lobbyFilter[aria-pressed=true]{font-weight:700;text-decoration:underline}
++  #onlySelection{width:100%;text-align:center;margin-top:8px}
++  .sidebar{gap:12px;padding:16px}
++  .sidebar>*{flex:none}
++  #floorBreakdown .work-row{padding:9px 0;border-top:1px solid #e4e9ef;font-size:13px}
++  #floorBreakdown .work-row:last-child{padding-bottom:0}
++  #floorBreakdown .work-stat{display:flex;justify-content:space-between;color:var(--ink-soft);font-size:12px;margin-top:5px}
++  #floorBreakdown .work-stat b{color:var(--ink)}
++  #floorBreakdown .progress-track{height:5px;margin-top:7px}
++  #floorToggle{left:50%;transform:translateX(-50%)}
++  @media(max-width:1000px){
++    .filter-bar{gap:8px;padding:10px}
++    #filters{gap:5px}
++    #filters button{padding-left:7px;padding-right:17px}
++    #filters button::after{right:7px}
++    #globalSummaryBtn{padding-inline:10px;font-size:13px}
++  }
++  @media(max-width:860px){
++    .app{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 57dvh auto}
++    #filterToggle{display:block;height:40px}
++    #globalSummaryBtn{height:40px}
++    .filter-bar{flex-wrap:wrap}
++    #filters{display:none;order:5;flex:0 0 100%;grid-template-columns:1fr 1fr}
++    #filters.open{display:grid}
++    #filters button:last-child{grid-column:1/-1}
++    #globalSummaryPanel{top:64px;right:10px;max-height:calc(100dvh - 80px);max-width:calc(100vw - 20px)}
++    #filterPopup{max-height:85dvh!important}
++    #floorToggle{left:auto;right:12px;transform:none}
++    .sidebar{overflow:visible}
++  }
++  @media(max-width:390px){
++    .filter-bar{padding:7px;gap:5px}
++    #filterToggle,#globalSummaryBtn{font-size:12px;padding-inline:7px}
++    #clearFilters{font-size:11px}
++  }
++  @media(min-width:861px){
++    #globalSummaryPanel{right:316px;top:143px;max-width:calc(100vw - 332px);max-height:calc(100dvh - 154px)}
++  }
+@@ -1215,0 +1201,22 @@
++  <div class="filter-bar" id="filterBar" aria-label="Фильтры плана" role="group">
++    <button id="filterToggle" aria-controls="filters" aria-expanded="false">Фильтры</button>
++    <div id="filters"></div>
++    <button id="clearFilters" type="button" disabled>Сбросить</button>
++    <button class="global-summary-btn" id="globalSummaryBtn" aria-controls="globalSummaryPanel" aria-expanded="false">Общая сводка</button>
++    <section id="filterPopup" role="dialog" aria-label="Выбор значений" hidden>
++      <div class="pick-line"><strong id="pickTitle"></strong><button id="pickClear">Очистить</button></div>
++      <input id="pickQuery" type="search" autocomplete="off">
++      <textarea id="searchInput" rows="2" placeholder="Номер, название или список номеров" aria-label="Поиск по номерам и названиям" hidden></textarea>
++      <div class="pick-line" id="pickExtras">
++        <button id="lobbyFilter" aria-pressed="false" hidden>Гостевые холлы</button>
++        <button id="groupEdit" hidden>Справочник</button>
++        <label id="excludeLabel" hidden><input id="excludeRooms" type="checkbox"> Исключить отмеченные</label>
++      </div>
++      <div id="pickHelp" role="status"></div>
++      <div id="pickList"></div>
++      <div class="pick-line pick-foot">
++        <button id="pickAll">Выбрать найденные</button>
++        <button id="pickDone">Готово</button>
++      </div>
++    </section>
++  </div>
+@@ -1219,4 +1225,0 @@
+-    <div class="summary-tools">
+-      <select id="contractorFilter" aria-label="Подрядчик"></select>
+-      <button class="global-summary-btn" id="globalSummaryBtn" aria-controls="globalSummaryPanel" aria-expanded="false">Общая сводка</button>
+-    </div>
+@@ -1277,11 +1280 @@
+-    <header>
+-      <h1>Учёт выполненных работ</h1>
+-      <p>Все захватки, этаж <span id="floorLabel">−3</span>. Цвет и данные — из таблицы работ. Клик по помещению — подробности.</p>
+-      <div class="build-stamp" id="buildStamp">сборка 23.11.2026-A</div>
+-    </header>
+-    <div class="search-suggestions">
+-      <div class="search">
+-        <input type="text" id="searchInput" placeholder="Найти по номеру или названию, напр. 8.-3.10 или Кладовая">
+-      </div>
+-      <div class="search-suggestion-list hidden" id="searchSuggestions"></div>
+-    </div>
++    <header><h1>Аналитика · этаж <span id="floorLabel">−1</span></h1></header>
+@@ -1291,0 +1285 @@
++      <button id="onlySelection">Только выделенные</button>
+@@ -1295,23 +1289 @@
+-      <h2>Вид работ</h2>
+-      <div id="stageFilter" class="stage-filter"></div>
+-    </div>
+-    <div class="card">
+-      <div class="group-heading">
+-        <h2><label for="groupFilter">Группа</label></h2>
+-        <button id="groupEdit" type="button" hidden>Справочник</button>
+-      </div>
+-      <select id="groupFilter" class="name-filter"></select>
+-      <h2 id="typeHeading">Тип помещения</h2>
+-      <div class="type-picker">
+-        <select id="nameFilter" hidden></select>
+-        <button type="button" id="typeButton" class="name-filter" aria-haspopup="listbox" aria-expanded="false" aria-controls="typeList" aria-labelledby="typeHeading typeButton"></button>
+-        <div id="typePopup" hidden>
+-          <input type="search" id="typeQuery" class="name-filter" placeholder="Поиск по типу…" aria-label="Поиск по типу помещения" role="combobox" aria-controls="typeList" aria-expanded="true" aria-autocomplete="list" autocomplete="off">
+-          <div id="typeList" role="listbox" aria-labelledby="typeHeading"></div>
+-          <div id="typeEmpty" role="status" hidden>Ничего не найдено</div>
+-        </div>
+-      </div>
+-      <button id="lobbyFilter" class="mbtn" type="button" aria-pressed="false" hidden>Гостевые холлы</button>
+-    </div>
+-    <div class="card">
+-      <h2>Готовность объекта</h2>
++      <h2>Готовность этажа</h2>
+@@ -1330,4 +1302 @@
+-    <div class="card" id="manualCard" style="display:none;">
+-      <h2>Привязаны вручную</h2>
+-      <div id="manualList"></div>
+-    </div>
++    <div class="card"><h2>Выполнение по видам работ</h2><div id="floorBreakdown"></div></div>
+@@ -1466 +1435,2 @@
+-let currentStageFilter = 'all'; // 'all' или id из STAGE_ORDER
++const filters = {contractor:new Set(), group:new Set(), type:new Set(), work:new Set(), room:new Set()};
++const stagesByContractor = new Map();
+@@ -1468 +1438,6 @@
+-let currentGroup = '';
++const LOBBY_TYPE = 'Гостевой холл';
++let excludeRooms = false;
++let currentStageFilter = 'all'; // Единственный вид — статусы этапа, несколько — совокупная готовность.
++const hasFilters = () => Object.values(filters).some(set => set.size);
++const includesValue = (set, value) => !set.size || set.has(value);
++function roomTypeName(room){ return room.tableName || room.name || '—'; }
+@@ -1470,12 +1445,4 @@
+-function matchesGroup(room){ return !currentGroup || roomGroup(room) === currentGroup; }
+-const LOBBY_TYPE = 'Гостевой холл';
+-let currentNameFilter = 'all'; // 'all' или конкретное "Наименование" из таблицы
+-
+-function roomTypeName(room){
+-  return room.tableName || room.name || '—';
+-}
+-
+-const contractorFilter = document.getElementById('contractorFilter');
+-let currentContractor = '';
+-const stagesByContractor = new Map();
+-
++function matchesGroup(room){ return includesValue(filters.group,roomGroup(room)); }
++function matchesRoomType(room){
++  return matchesGroup(room) && includesValue(filters.type,roomTypeName(room));
++}
+@@ -1483,42 +1450,7 @@
+-  if (!currentContractor) return STAGE_ORDER;
+-  const ids = stagesByContractor.get(currentContractor);
+-  return STAGE_ORDER.filter(def => ids?.has(def.id));
+-}
+-
+-function rebuildContractorFilter(){
+-  // Для фильтра нужны только действующие назначения, включая ручные контуры.
+-  stagesByContractor.clear();
+-  for (const floor of Object.keys(FLOORS_DATA)){
+-    for (const room of roomsForFloor(floor)){
+-      for (const stage of effectiveStages(room)){
+-        if (!stage.applicable || !stage.contractor) continue;
+-        if (!stagesByContractor.has(stage.contractor)) stagesByContractor.set(stage.contractor, new Set());
+-        stagesByContractor.get(stage.contractor).add(stage.id);
+-      }
+-    }
+-  }
+-  contractorFilter.replaceChildren(new Option('Все подрядчики', ''));
+-  for (const name of [...stagesByContractor.keys()].sort((a,b) => a.localeCompare(b, 'ru'))){
+-    contractorFilter.add(new Option(name, name));
+-  }
+-  if (currentContractor && !stagesByContractor.has(currentContractor)){
+-    currentContractor = '';
+-    selectedIds.clear();
+-    selectedRoomId = null;
+-    closeMenu();
+-    updateBulkPanel();
+-  }
+-  contractorFilter.value = currentContractor;
+-  syncContractorControls();
+-}
+-
+-function syncContractorControls(){
+-  contractorFilter.classList.toggle('set', !!currentContractor);
+-  contractorFilter.title = currentContractor || 'Все подрядчики';
+-  document.getElementById('exportBtn').textContent = currentContractor
+-    ? 'Скачать CSV по подрядчику' : 'Скачать CSV со всеми отметками';
+-  renderStageFilter();
+-}
+-
+-// Назначения подрядчика на всех этажах. Вид работ уточняется на плане.
+-function contractorStages(room){
++  const names = [...filters.contractor];
++  return STAGE_ORDER.filter(def => !names.length || names.some(name => stagesByContractor.get(name)?.has(def.id)));
++}
++function selectedWorkTypes(){
++  return contractorWorkTypes().filter(def => includesValue(filters.work,def.id));
++}
++function visibleStages(room){
+@@ -1526,19 +1458,12 @@
+-  return currentContractor
+-    ? stages.filter(s => s.applicable && s.contractor === currentContractor)
+-    : stages;
+-}
+-
+-function visibleStages(room){
+-  const stages = contractorStages(room);
+-  return currentContractor && currentStageFilter !== 'all'
+-    ? stages.filter(s => s.id === currentStageFilter) : stages;
+-}
+-
+-function matchesRoomType(room){
+-  return matchesGroup(room) && (currentNameFilter === 'all' || roomTypeName(room) === currentNameFilter);
+-}
+-
+-function matchesRoomFilters(room){
+-  return matchesRoomType(room) && (!currentContractor || visibleStages(room).length > 0);
+-}
+-
++  if (!filters.contractor.size && !filters.work.size) return stages;
++  return stages.filter(s => s.applicable && includesValue(filters.contractor,s.contractor) && includesValue(filters.work,s.id));
++}
++function matchesWork(stages){
++  return (!filters.contractor.size && !filters.work.size) || stages.length > 0;
++}
++function matchesNumber(room){
++  return !filters.room.size || filters.room.has(room.id) !== excludeRooms;
++}
++function matchesRoomFilters(room, stages = visibleStages(room)){
++  return matchesRoomType(room) && matchesWork(stages) && matchesNumber(room);
++}
+@@ -1546 +1471 @@
+-  return currentRooms().filter(matchesRoomFilters);
++  return currentRooms().filter(r => matchesRoomFilters(r));
+@@ -2040,9 +1965,23 @@
+-function filterTitleSuffix(){
+-  const parts = [];
+-  if (currentStageFilter !== 'all'){
+-    const stageDef = STAGE_ORDER.find(s => s.id === currentStageFilter);
+-    if (stageDef) parts.push(stageDef.label);
+-  }
+-  if (currentGroup && currentGroup !== currentNameFilter) parts.push(currentGroup);
+-  if (currentNameFilter !== 'all') parts.push(currentNameFilter);
+-  return parts.length ? ' · ' + parts.join(' · ') : '';
++function renderFloorBreakdown(){
++  const target=document.getElementById('floorBreakdown');
++  const rooms=filteredRooms().map(room=>({room,stages:visibleStages(room)}));
++  const html=[];
++  for (const def of selectedWorkTypes()){
++    let total=0,done=0,area=0,doneArea=0;
++    for (const {room,stages} of rooms){
++      const stage=stages.find(s=>s.id===def.id && s.applicable);
++      if (!stage) continue;
++      const meters=workArea(room,def.id);
++      area+=meters; total++;
++      if (stage.done){done++;doneArea+=meters;}
++    }
++    if (!total) continue;
++    const percent=Math.round(100*done/total);
++    html.push(`<div class="work-row"><strong>${escapeHtml(def.label)}</strong>
++      <div class="work-stat"><span>${done} из ${total} шт.</span><b>${percent}%</b></div>
++      <div class="progress-track"><div class="progress-fill" style="width:${percent}%"></div></div>
++      <div class="work-stat"><span>${def.id==='paint_wall'?'Стены':'Площадь'}</span><b>${fmtArea(doneArea)} из ${fmtArea(area)} м²</b></div>
++    </div>`);
++  }
++  target.innerHTML=html.join('');
++  target.parentElement.hidden=!html.length;
+@@ -2063 +2002 @@
+-    titleEl.textContent = 'Сводка' + filterTitleSuffix();
++    titleEl.textContent = filters.work.size>1 ? 'По выбранным работам · '+filters.work.size : 'Сводка по помещениям';
+@@ -2074,2 +2013,2 @@
+-    titleEl.textContent = [stageDef?.label || 'Вид работ', currentGroup !== currentNameFilter && currentGroup, currentNameFilter !== 'all' && currentNameFilter].filter(Boolean).join(' · ');
+-    const statuses = currentContractor ? ['done','pending'] : ['done','pending','unassigned'];
++    titleEl.textContent = stageDef?.label || 'Вид работ';
++    const statuses = filters.contractor.size ? ['done','pending'] : ['done','pending','unassigned'];
+@@ -2113,2 +2052,2 @@
+-      const stages = contractorStages(room);
+-      if (currentContractor && !stages.length) continue;
++      const stages = visibleStages(room);
++      if (!matchesRoomFilters(room,stages)) continue;
+@@ -2130 +2069 @@
+-  const byStage = new Map(contractorWorkTypes().map(def => [def.id, {label:def.label, ...totals()}]));
++  const byStage = new Map(selectedWorkTypes().map(def => [def.id, {label:def.label, ...totals()}]));
+@@ -2132 +2070,0 @@
+-    if (!matchesRoomType(room)) continue;
+@@ -2170 +2108 @@
+-  const scope = [currentContractor, currentGroup !== currentNameFilter && currentGroup, currentNameFilter === 'all' ? '' : currentNameFilter].filter(Boolean);
++  const scope = scopeLabels();
+@@ -2182,0 +2121,4 @@
++  if (matchMedia('(max-width:860px)').matches) {
++    byId('filters').classList.remove('open');
++    byId('filterToggle').setAttribute('aria-expanded','false');
++  }
+@@ -2220 +2162 @@
+-let highlightId = null;
++
+@@ -2311 +2253 @@
+-  const rooms = currentContractor ? filteredRooms() : currentRooms();
++  const rooms = filteredRooms();
+@@ -2338,3 +2280 @@
+-    const isDimmed = highlightId ? room.id !== highlightId : (!currentContractor && !matchesRoomFilters(room));
+-    if (isDimmed) cls += ' dim';
+-    else if (currentNameFilter === LOBBY_TYPE && matchesRoomType(room)) cls += ' lobby-match';
++    if (filters.type.has(LOBBY_TYPE) && roomTypeName(room) === LOBBY_TYPE) cls += ' lobby-match';
+@@ -2383 +2323 @@
+-  if (currentContractor && !total){
++  if (!total){
+@@ -2409 +2349 @@
+-  unmatchedList.closest('.card').hidden = !ids.length;
++  unmatchedList.closest('.card').hidden = !ids.length || !canEditContours();
+@@ -2430,0 +2371 @@
++  renderFloorBreakdown();
+@@ -2615 +2556 @@
+-  if ((currentGroup || currentContractor) && !matchesRoomFilters(room)){
++  if (!matchesRoomFilters(room)){
+@@ -2630 +2571 @@
+-  if (!menu.contains(e.target)){
++  if (!menu.contains(e.target) && !menu.classList.contains('hidden')){
+@@ -2842 +2783 @@
+-  workCompany.value = currentContractor;
++  workCompany.value = filters.contractor.size===1 ? [...filters.contractor][0] : '';
+@@ -3120 +3061 @@
+-  if (currentContractor) selectedIds.clear();
++  if (filters.contractor.size) selectedIds.clear();
+@@ -3258 +3199 @@
+-  const matches = !(currentGroup || currentContractor) || matchesRoomFilters(buildManualRoomObject(id, []));
++  const matches = !hasFilters() || matchesRoomFilters(buildManualRoomObject(id, []));
+@@ -3271 +3212 @@
+-  if (!id || ((currentGroup || currentContractor) && !matchesRoomFilters(buildManualRoomObject(id, [])))) { assignInput.focus(); return; }
++  if (!id || (hasFilters() && !matchesRoomFilters(buildManualRoomObject(id, [])))) { assignInput.focus(); return; }
+@@ -3294,32 +3235,4 @@
+-function renderManualList(){
+-  const card = document.getElementById('manualCard');
+-  const listEl = document.getElementById('manualList');
+-  const entries = currentRooms().filter(r => r.manual && matchesRoomFilters(r)).map(r => r.id);
+-  card.style.display = entries.length ? '' : 'none';
+-  listEl.innerHTML = '';
+-  entries.forEach(id => {
+-    const info = TABLE_INDEX[canonKey(id)];
+-    const manual = manualRoomsForFloor(currentFloor)[id];
+-    const canDelete = currentProfile && (canEditContours() || (!PORTAL_MODE && currentProfile.id && manual && manual.created_by === currentProfile.id));
+-    const row = document.createElement('div');
+-    row.className = 'manual-list-item';
+-    row.innerHTML = `<span class="mid">${escapeHtml(id)}</span><span class="mname">${info ? escapeHtml(info.name) : ''}</span>${canDelete ? '<button title="Удалить привязку">×</button>' : ''}`;
+-    if (canDelete){
+-      row.querySelector('button').addEventListener('click', () => {
+-        delete manualRooms[currentFloor][id];
+-        deleteManualRoom(id);
+-        rebuildNameFilterOptions();
+-        renderAll();
+-      });
+-    }
+-    listEl.appendChild(row);
+-  });
+-}
+-
+-// Центрирует найденное помещение и подбирает масштаб так, чтобы оно ЦЕЛИКОМ помещалось в видимую
+-// область. Раньше стоял фиксированный масштаб "не меньше 8", но scale у нас — это пиксели на единицу
+-// чертежа (на всём этаже около 0.004), поэтому помещение раздувалось в десятки раз больше экрана.
+-function focusRoom(found){
+-  highlightId = found.id;
+-  renderRooms();
+-  const xs = found.exterior.map(p=>p[0]), ys = found.exterior.map(p=>p[1]);
++function focusRooms(rooms){
++  if (!rooms.length) return;
++  const points=rooms.flatMap(room=>room.exterior);
++  const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
+@@ -3335 +3248 @@
+-  const MARGIN = 2.5;       // во сколько раз видимая область больше самого помещения
++  const MARGIN = rooms.length===1 ? 2.5 : 1.18;       // во сколько раз видимая область больше самого помещения
+@@ -3346,74 +3258,0 @@
+-
+-function searchMatches(query){
+-  const q = query.toLowerCase();
+-  const results = [];
+-  const floorsOrdered = [currentFloor, ...FLOOR_ORDER.filter(f => f !== currentFloor && FLOORS_DATA[f])];
+-  outer:
+-  for (const floor of floorsOrdered){
+-    for (const r of roomsForFloor(floor)){
+-      if ((currentGroup || currentContractor) && !matchesRoomFilters(r)) continue;
+-      const name = (r.tableName || r.name || '').toLowerCase();
+-      if (r.id.toLowerCase().includes(q) || name.includes(q)){
+-        results.push({ room: r, floor });
+-        if (results.length >= 40) break outer;
+-      }
+-    }
+-  }
+-  results.sort((a,b) => {
+-    const aid = a.room.id.toLowerCase(), bid = b.room.id.toLowerCase();
+-    const aExact = aid === q, bExact = bid === q;
+-    if (aExact !== bExact) return aExact ? -1 : 1;
+-    const aPrefix = aid.startsWith(q), bPrefix = bid.startsWith(q);
+-    if (aPrefix !== bPrefix) return aPrefix ? -1 : 1;
+-    return 0;
+-  });
+-  return results.slice(0, 8);
+-}
+-
+-const searchSuggestions = document.getElementById('searchSuggestions');
+-
+-function renderSuggestions(results){
+-  if (!results.length){ searchSuggestions.classList.add('hidden'); searchSuggestions.innerHTML = ''; return; }
+-  searchSuggestions.innerHTML = '';
+-  results.forEach(({room, floor}) => {
+-    const item = document.createElement('div');
+-    item.className = 'search-suggestion-item';
+-    const name = room.tableName || room.name || '';
+-    item.innerHTML = `<span class="sfloor">этаж ${floor.replace('-','−')}</span><span class="sid">№ ${escapeHtml(room.id)}</span><span class="sname">${escapeHtml(name)}</span>`;
+-    item.addEventListener('click', () => {
+-      if (floor !== currentFloor) setFloor(floor);
+-      focusRoom(room);
+-      searchSuggestions.classList.add('hidden');
+-      searchInput.value = room.id;
+-    });
+-    searchSuggestions.appendChild(item);
+-  });
+-  searchSuggestions.classList.remove('hidden');
+-}
+-
+-searchInput.addEventListener('input', () => {
+-  const q = searchInput.value.trim();
+-  if (!q){
+-    highlightId = null;
+-    renderRooms();
+-    searchSuggestions.classList.add('hidden');
+-    return;
+-  }
+-  renderSuggestions(searchMatches(q));
+-});
+-
+-searchInput.addEventListener('keydown', (e) => {
+-  if (e.key !== 'Enter') return;
+-  const results = searchMatches(searchInput.value.trim());
+-  if (!results.length) return;
+-  const { room, floor } = results[0];
+-  if (floor !== currentFloor) setFloor(floor);
+-  focusRoom(room);
+-  searchSuggestions.classList.add('hidden');
+-});
+-
+-document.addEventListener('click', (e) => {
+-  if (!searchSuggestions.contains(e.target) && e.target !== searchInput){
+-    searchSuggestions.classList.add('hidden');
+-  }
+-});
+@@ -3430 +3268,0 @@
+-  highlightId = null;
+@@ -3433,2 +3270,0 @@
+-  searchInput.value = '';
+-  if (currentNameFilter !== LOBBY_TYPE) currentNameFilter = 'all';
+@@ -3441,0 +3278 @@
++  if (filters.room.size && !excludeRooms) focusRooms(filteredRooms());
+@@ -3458,0 +3296,60 @@
++const filterLabels = {contractor:'Подрядчик',group:'Группа',type:'Тип помещения',work:'Вид работ',room:'№ помещения'};
++const filterButtons = {};
++const byId = id => document.getElementById(id);
++const filterPopup = byId('filterPopup'), pickList = byId('pickList'), pickQuery = byId('pickQuery');
++const groupEdit = byId('groupEdit'), groupDialog = byId('groupDialog'), lobbyFilter = byId('lobbyFilter');
++let openFilter = '', shownValues = [], missingNumbers = [], pendingList = false;
++const typeKey = s => s.trim().toLowerCase().replace(/ё/g, 'е');
++function typeMatches(name, q){
++  return typeKey(name).includes(q) || (name === LOBBY_TYPE && ('лифтовой холл'.includes(q) || 'лифтовый холл'.includes(q) || q === 'лх')) || (q === 'ук' && name === 'Управляющая компания');
++}
++function numberKey(value){
++  return typeKey(value).replace(/[−–—]/g,'-').replace(/^[№пp]+/,'').replace(/\d+/g, n=>String(Number(n)));
++}
++function filterCaption(key){
++  const values = [...filters[key]].map(value => key==='work' ? STAGE_BY_ID[value].label : value);
++  if (!values.length) return 'Все';
++  if (key==='room' && excludeRooms) return 'Исключено · '+values.length;
++  return values.length===1 ? values[0] : 'Выбрано · '+values.length;
++}
++function scopeLabels(){
++  return Object.keys(filters).filter(k=>filters[k].size).map(k=>
++    filters[k].size===1 && !(k==='room' && excludeRooms) ? filterCaption(k) : filterLabels[k]+' · '+filterCaption(k));
++}
++function syncFilters(){
++  // Меняются только этапы, которые больше не назначены ни одному выбранному подрядчику.
++  const allowed = new Set(contractorWorkTypes().map(w=>w.id));
++  for (const id of filters.work) if (!allowed.has(id)) filters.work.delete(id);
++  currentStageFilter = filters.work.size===1 ? [...filters.work][0] : 'all';
++  if (!filters.room.size && openFilter!=='room') excludeRooms=false;
++  for (const [k,b] of Object.entries(filterButtons)){
++    b.querySelector('b').textContent=filterCaption(k);
++    b.title=[...filters[k]].map(v=>k==='work'?STAGE_BY_ID[v].label:v).join(', ') || filterLabels[k];
++    b.classList.toggle('set',!!filters[k].size);
++  }
++  const count=Object.values(filters).filter(s=>s.size).length;
++  byId('clearFilters').disabled=!count;
++  byId('filterToggle').textContent='Фильтры'+(count?' · '+count:'');
++  byId('filterToggle').classList.toggle('set',!!count);
++  byId('exportBtn').textContent=count?'Скачать CSV по фильтрам':'Скачать CSV со всеми отметками';
++  if (getFloorData()) renderUnmatched();
++}
++function rebuildNameFilterOptions(){
++  stagesByContractor.clear();
++  for (const floor of Object.keys(FLOORS_DATA)){
++    for (const room of roomsForFloor(floor)){
++      for (const stage of effectiveStages(room)){
++        if (!stage.applicable || !stage.contractor) continue;
++        if (!stagesByContractor.has(stage.contractor)) stagesByContractor.set(stage.contractor,new Set());
++        stagesByContractor.get(stage.contractor).add(stage.id);
++      }
++    }
++  }
++  syncFilters();
++  if (selectedIds.size){
++    const visible=new Set(filteredRooms().map(r=>r.id));
++    for (const id of selectedIds) if (!visible.has(id)) selectedIds.delete(id);
++    updateBulkPanel();
++  }
++  if (openFilter){ options=choices(openFilter);renderChoices(); }
++}
+@@ -3460,5 +3357 @@
+-  refreshRoomLists();
+-  highlightId = null;
+-  searchInput.value = '';
+-  searchSuggestions.classList.add('hidden');
+-  selectedRoomId = null;
++  selectedRoomId=null;
+@@ -3467,0 +3361 @@
++  syncFilters();
+@@ -3470,4 +3364,151 @@
+-
+-contractorFilter.addEventListener('change', () => {
+-  currentContractor = contractorFilter.value;
+-  syncContractorControls();
++function choices(key){
++  if (key==='contractor') return [...new Set([...stagesByContractor.keys(),...filters.contractor])]
++    .sort((a,b)=>a.localeCompare(b,'ru')).map(value=>({value,label:value}));
++  if (key==='work') return contractorWorkTypes().map(w=>({value:w.id,label:w.label}));
++  const values=new Map();
++  const floors=[currentFloor,...Object.keys(FLOORS_DATA).filter(f=>f!==currentFloor)];
++  for (const floor of floors){
++    if (!FLOORS_DATA[floor]) continue;
++    for (const r of roomsForFloor(floor)){
++      if (key==='room'){
++        const selected=filters.room.has(r.id);
++        const eligible=matchesRoomType(r) && matchesWork(visibleStages(r));
++        if (eligible || selected) values.set(r.id,{value:r.id,label:roomTypeName(r),floor,eligible});
++      } else {
++        if (!matchesNumber(r) || !matchesWork(visibleStages(r)) || (key==='type' && !matchesGroup(r))) continue;
++        const value=key==='group'?roomGroup(r):roomTypeName(r);
++        const option=values.get(value)||{value,label:value,count:0};
++        if (floor===currentFloor) option.count++;
++        values.set(value,option);
++      }
++    }
++  }
++  for (const value of filters[key]) if (!values.has(value)) values.set(value,{value,label:value,count:0,eligible:false});
++  const collator=new Intl.Collator('ru',{numeric:true});
++  return [...values.values()].sort((a,b)=>
++    Number(filters[key].has(b.value))-Number(filters[key].has(a.value)) ||
++    (key==='room' ? Number(b.floor===currentFloor)-Number(a.floor===currentFloor) : b.count-a.count) ||
++    collator.compare(a.value,b.value));
++}
++let options=[];
++function renderChoices(){
++  if (!openFilter) return;
++  const room=openFilter==='room', set=filters[openFilter];
++  const q=typeKey(room?searchInput.value:pickQuery.value);
++  const tokens=q.replace(/№\s*/g,'').split(/[,;\s]+/).filter(Boolean);
++  const listMode=room && (/[;,\n\t]/.test(q) || (tokens.length>1 && tokens.some(t=>/\d[.](-|−|–|—)?\d/.test(t))));
++  const found=new Set();
++  pendingList=listMode;
++  missingNumbers=[];
++  let matches;
++  if (listMode){
++    const requested=new Set(tokens.map(numberKey));
++    matches=options.filter(o=>{
++      const key=numberKey(o.value);
++      if (!requested.has(key)) return false;
++      found.add(key);return true;
++    });
++    missingNumbers=[...new Set(tokens.filter(t=>!found.has(numberKey(t))))];
++  } else {
++    matches=options.filter(o=>!q || typeMatches(o.label,q) || (room && typeKey(o.value).replace(/[−–—]/g,'-').includes(q.replace(/[−–—]/g,'-'))));
++    if (room && /\d/.test(q)){
++      const exact=options.filter(o=>numberKey(o.value)===numberKey(q));
++      if (exact.length){matches=exact;pendingList=true;}
++    }
++  }
++  shownValues=matches.map(o=>o.value);
++  const help=byId('pickHelp');
++  help.classList.toggle('warn',!!missingNumbers.length);
++  help.textContent=missingNumbers.length ? 'Не найдены с текущими фильтрами · '+missingNumbers.join(', ') :
++    !matches.length ? 'Ничего не найдено' :
++    room ? (q?'Найдено · '+matches.length:'Вставьте номера из Excel или разделите их запятыми, пробелами и переносами строк.') :
++    ['type','group'].includes(openFilter)?'Справа указано количество на этаже '+currentFloor.replace('-','−'):'';
++  help.hidden=!help.textContent;
++  const fragment=document.createDocumentFragment();
++  for (const o of matches){
++    const label=document.createElement('label');
++    const input=document.createElement('input');
++    input.type='checkbox';input.checked=set.has(o.value);input.value=o.value;
++    label.append(input);
++    if (room){
++      const id=document.createElement('b');id.textContent=o.value;label.append(id);
++    }
++    const name=document.createElement('span');name.textContent=o.label;label.append(name);
++    if (room || o.count!=null){
++      const note=document.createElement('small');
++      note.textContent=room?(o.eligible?'эт. '+o.floor.replace('-','−'):'вне отбора'):fmtCount(o.count);
++      label.append(note);
++    }
++    fragment.append(label);
++  }
++  pickList.replaceChildren(fragment);
++  pickList.scrollTop=0;
++  syncChoices();
++}
++function syncChoices(){
++  const key=openFilter,set=filters[key];
++  byId('pickDone').textContent=pendingList && !missingNumbers.length && shownValues.some(id=>!set.has(id))?'Применить':'Готово';
++  byId('pickTitle').textContent=filterLabels[key]+(set.size?' · '+set.size:'');
++  byId('pickClear').disabled=!set.size;
++  byId('pickAll').disabled=!shownValues.length || shownValues.every(id=>set.has(id));
++  byId('pickAll').textContent=(key==='room'?searchInput:pickQuery).value.trim() ? 'Добавить найденные' : 'Выбрать все';
++  byId('excludeRooms').checked=excludeRooms;
++  lobbyFilter.setAttribute('aria-pressed',String(filters.type.has(LOBBY_TYPE)));
++}
++function placePopup(){
++  if (!openFilter) return;
++  const rect=filterButtons[openFilter].getBoundingClientRect();
++  const mobile=matchMedia('(max-width:860px)').matches;
++  const top=mobile?10:rect.bottom+8;
++  filterPopup.style.top=top+'px';
++  filterPopup.style.left=Math.max(10,Math.min(rect.left,innerWidth-filterPopup.offsetWidth-10))+'px';
++  filterPopup.style.maxHeight=Math.max(180,innerHeight-top-12)+'px';
++}
++function closePicker(focus=false){
++  if (!openFilter) return;
++  const button=filterButtons[openFilter];
++  if (!filters.room.size) excludeRooms=false;
++  openFilter='';filterPopup.hidden=true;
++  button.setAttribute('aria-expanded','false');
++  if (focus) button.focus({preventScroll:true});
++}
++function openPicker(key,initial=''){
++  closePicker();
++  openFilter=key;
++  options=choices(key);
++  filterButtons[key].setAttribute('aria-expanded','true');
++  filterPopup.hidden=false;
++  filterPopup.setAttribute('aria-label',filterLabels[key]);
++  filterPopup.classList.toggle('room-picker',key==='room');
++  searchInput.hidden=key!=='room';pickQuery.hidden=key==='room';
++  pickQuery.placeholder='Поиск…';
++  pickQuery.setAttribute('aria-label','Поиск · '+filterLabels[key]);
++  byId('excludeLabel').hidden=key!=='room';
++  groupEdit.hidden=key!=='group'||!currentProfile?.is_admin||!groupEditingEnabled;
++  lobbyFilter.hidden=key!=='type'||!options.some(o=>o.value===LOBBY_TYPE);
++  byId('pickExtras').hidden=groupEdit.hidden && lobbyFilter.hidden && key!=='room';
++  const query=key==='room'?searchInput:pickQuery;
++  query.value=initial;
++  renderChoices();placePopup();query.focus({preventScroll:true});
++}
++let groupEditingEnabled=false;
++for (const [key,label] of Object.entries(filterLabels)){
++  const b=document.createElement('button');
++  b.id=key==='type'?'typeButton':key+'Filter';
++  b.innerHTML='<span></span><b></b>';
++  b.firstChild.textContent=label;
++  b.setAttribute('aria-haspopup','dialog');b.setAttribute('aria-controls','filterPopup');
++  b.setAttribute('aria-expanded','false');
++  b.onclick=()=>openFilter===key?closePicker():openPicker(key);
++  b.onkeydown=e=>{
++    if (e.key==='ArrowDown'){ e.preventDefault();openPicker(key); }
++    else if (e.key.length===1 && e.key!==' ' && !e.ctrlKey && !e.metaKey && !e.altKey){
++      e.preventDefault();openPicker(key,e.key);
++    }
++  };
++  filterButtons[key]=b;byId('filters').append(b);
++}
++function changeChoice(value,checked){
++  pendingList=false;
++  const set=filters[openFilter];
++  if (checked) set.add(value);else set.delete(value);
+@@ -3474,0 +3516,54 @@
++  syncChoices();
++}
++pickList.onchange=e=>changeChoice(e.target.value,e.target.checked);
++byId('pickClear').onclick=()=>{
++  filters[openFilter].clear();applyPlanFilters();
++  if (openFilter==='room') fitToView();
++  openPicker(openFilter);
++};
++function addShown(){
++  for (const v of shownValues) filters[openFilter].add(v);
++  for (const input of pickList.querySelectorAll('input')) input.checked=true;
++  applyPlanFilters();syncChoices();
++}
++byId('pickAll').onclick=addShown;
++byId('excludeRooms').onchange=e=>{
++  excludeRooms=e.target.checked;
++  if (filters.room.size) applyPlanFilters();
++};
++lobbyFilter.onclick=()=>{
++  changeChoice(LOBBY_TYPE,!filters.type.has(LOBBY_TYPE));renderChoices();
++};
++function finishPicker(){
++  if (pendingList && !missingNumbers.length && !byId('pickAll').disabled) addShown();
++  const room=filters.room.size && !excludeRooms;
++  const reset=openFilter==='room' && !room;
++  closePicker(true);
++  if (!room){ if (reset) fitToView(); return; }
++  if (!filteredRooms().length){
++    const match=[...reportRooms()][0];
++    if (match) setFloor(match.floor);
++  }
++  const matches=filteredRooms();
++  if (matches.length) focusRooms(matches);
++}
++byId('pickDone').onclick=finishPicker;
++pickQuery.oninput=searchInput.oninput=renderChoices;
++filterPopup.onkeydown=e=>{
++  if (e.isComposing) return;
++  if (e.key==='Escape'){ e.preventDefault();closePicker(true);return; }
++  if (e.key==='ArrowDown' || e.key==='ArrowUp'){
++    if (e.target===searchInput && searchInput.value.includes('\n')) return;
++    const checks=[...pickList.querySelectorAll('input')];
++    const pos=checks.indexOf(e.target),step=e.key==='ArrowDown'?1:-1;
++    e.preventDefault();checks[(pos<0?(step===1?0:checks.length-1):pos+step+checks.length)%checks.length]?.focus();
++  } else if (e.key==='Enter' && !e.shiftKey && !e.target.closest('button')){
++    e.preventDefault();
++    if (e.target.closest('#pickList')) e.target.click();
++    else if (openFilter==='room' && searchInput.value.trim() && shownValues.length){
++      addShown();if (!missingNumbers.length) finishPicker();
++    } else pickList.querySelector('input')?.click();
++  }
++};
++for (const event of ['pointerdown','focusin']) document.addEventListener(event,e=>{
++  if (!filterPopup.contains(e.target) && !byId('filters').contains(e.target)) closePicker();
+@@ -3476,94 +3571,15 @@
+-
+-function setStageFilter(id){
+-  currentStageFilter = id;
+-  if (selectedIds.size) updateBulkPanel();
+-  document.querySelectorAll('#stageFilter button').forEach(btn => {
+-    btn.classList.toggle('active', btn.dataset.stage === id);
+-  });
+-  if (currentContractor) return applyPlanFilters();
+-  renderRooms();
+-  renderProgress();
+-  renderSummary();
+-}
+-
+-function renderStageFilter(){
+-  const container = document.getElementById('stageFilter');
+-  const options = [{ id: 'all', label: 'Все' }, ...contractorWorkTypes()];
+-  if (!options.some(opt => opt.id === currentStageFilter)) currentStageFilter = 'all';
+-  container.replaceChildren(...options.map(opt => {
+-    const btn = document.createElement('button');
+-    btn.textContent = opt.label;
+-    btn.dataset.stage = opt.id;
+-    btn.classList.toggle('active', opt.id === currentStageFilter);
+-    btn.addEventListener('click', () => setStageFilter(opt.id));
+-    return btn;
+-  }));
+-}
+-
+-// ---------- фильтр по типу помещения ("Наименование" из таблицы) ----------
+-const nameFilterEl = document.getElementById('nameFilter');
+-const typeButton = document.getElementById('typeButton');
+-const typePopup = document.getElementById('typePopup');
+-const typeQuery = document.getElementById('typeQuery');
+-const typeList = document.getElementById('typeList');
+-const groupFilter = document.getElementById('groupFilter');
+-const groupEdit = document.getElementById('groupEdit');
+-const groupDialog = document.getElementById('groupDialog');
+-const typeKey = s => s.trim().toLowerCase().replace(/ё/g, 'е');
+-function typeMatches(name, q){
+-  return typeKey(name).includes(q) || (name === LOBBY_TYPE && ('лифтовой холл'.includes(q) || 'лифтовый холл'.includes(q) || q === 'лх')) || (q === 'ук' && name === 'Управляющая компания');
+-}
+-
+-function closeTypes(focus = false){
+-  typePopup.hidden = true;
+-  typeButton.setAttribute('aria-expanded','false');
+-  if (focus) typeButton.focus({preventScroll:true});
+-}
+-
+-function highlightType(el){
+-  typeList.querySelector('.active')?.classList.remove('active');
+-  if (!el) return typeQuery.removeAttribute('aria-activedescendant');
+-  el.classList.add('active');
+-  typeQuery.setAttribute('aria-activedescendant', el.id);
+-  el.scrollIntoView({block:'nearest'});
+-}
+-
+-function renderTypeChoices(){
+-  const q = typeKey(typeQuery.value);
+-  typeList.replaceChildren();
+-  for (const opt of nameFilterEl.options){
+-    if (q && !typeMatches(opt.value === 'all' ? 'Все' : opt.value, q)) continue;
+-    const row = document.createElement('div');
+-    row.id = 'typeItem' + opt.index;
+-    row.setAttribute('role','option');
+-    row.setAttribute('aria-selected', String(opt.selected));
+-    row.textContent = opt.text;
+-    row.onclick = () => {
+-      closeTypes(true);
+-      nameFilterEl.value = opt.value;
+-      nameFilterEl.dispatchEvent(new Event('change'));
+-    };
+-    typeList.append(row);
+-  }
+-  document.getElementById('typeEmpty').hidden = !!typeList.childElementCount;
+-  highlightType((!q && typeList.querySelector('[aria-selected=true]')) || typeList.firstElementChild);
+-}
+-
+-function openTypes(initial = ''){
+-  const box = typeButton.getBoundingClientRect();
+-  const below = innerHeight - box.bottom;
+-  const above = below < 280 && box.top > below;
+-  typePopup.classList.toggle('above',above);
+-  typeList.style.maxHeight = Math.max(90,Math.min(260,(above ? box.top : below)-72))+'px';
+-  typeQuery.value = initial;
+-  typePopup.hidden = false;
+-  typeButton.setAttribute('aria-expanded','true');
+-  typeQuery.focus({preventScroll:true});
+-  renderTypeChoices();
+-}
+-typeButton.onclick = () => typePopup.hidden ? openTypes() : closeTypes();
+-typeButton.onkeydown = e => {
+-  if (['ArrowDown','ArrowUp'].includes(e.key)) { e.preventDefault(); openTypes(); }
+-  else if (e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey){
+-    e.preventDefault(); openTypes(e.key);
+-  }
++window.addEventListener('resize',placePopup);
++let lastPlanWidth=0;
++new ResizeObserver(([entry])=>{
++  const width=entry.contentRect.width;
++  if (width && lastPlanWidth && width!==lastPlanWidth && getFloorData()){
++    const rooms=filters.room.size && !excludeRooms ? filteredRooms() : [];
++    fitToView();
++    if (rooms.length) focusRooms(rooms);
++  }
++  lastPlanWidth=width;
++}).observe(svg);
++byId('filterToggle').onclick=()=>{
++  if (globalSummaryOpen) byId('globalSummaryBtn').click();
++  const expanded=byId('filters').classList.toggle('open');
++  byId('filterToggle').setAttribute('aria-expanded',String(expanded));
+@@ -3571,10 +3587,4 @@
+-typeQuery.oninput = renderTypeChoices;
+-typeQuery.onkeydown = e => {
+-  if (e.isComposing) return;
+-  const active = typeList.querySelector('.active');
+-  if (e.key === 'Escape') closeTypes(true);
+-  else if (e.key === 'Enter') active?.click();
+-  else if (e.key === 'ArrowDown') highlightType(active?.nextElementSibling || typeList.firstElementChild);
+-  else if (e.key === 'ArrowUp') highlightType(active?.previousElementSibling || typeList.lastElementChild);
+-  else return;
+-  e.preventDefault();
++byId('clearFilters').onclick=()=>{
++  closePicker();
++  for (const set of Object.values(filters)) set.clear();
++  applyPlanFilters();fitToView();
+@@ -3582,9 +3592,3 @@
+-for (const event of ['pointerdown','focusin']){
+-  document.addEventListener(event, e => {
+-    if (!typePopup.hidden && !typeButton.parentElement.contains(e.target)) closeTypes();
+-  });
+-}
+-groupFilter.onchange = () => {
+-  currentGroup = groupFilter.value;
+-  currentNameFilter = 'all';
+-  applyPlanFilters();
++byId('onlySelection').onclick=()=>{
++  filters.room=new Set(selectedIds);excludeRooms=false;applyPlanFilters();
++  focusRooms(filteredRooms());
+@@ -3616,0 +3621 @@
++  closePicker();
+@@ -3688,64 +3692,0 @@
+-const lobbyFilter = document.getElementById('lobbyFilter');
+-lobbyFilter.addEventListener('click', () => {
+-  currentNameFilter = currentNameFilter === LOBBY_TYPE ? 'all' : LOBBY_TYPE;
+-  applyPlanFilters();
+-});
+-
+-function rebuildNameFilterOptions(){
+-  rebuildContractorFilter();
+-  refreshRoomLists();
+-}
+-
+-function refreshRoomLists(){
+-  const counts = Object.create(null);
+-  let total = 0;
+-  const eligible = currentRooms().filter(r => !currentContractor || visibleStages(r).length);
+-  const groups = new Map();
+-  for (const room of eligible){
+-    const group = roomGroup(room);
+-    groups.set(group,(groups.get(group) || 0) + 1);
+-  }
+-  if (!groups.has(currentGroup)) currentGroup = '';
+-  groupFilter.replaceChildren(new Option('Все группы (' + eligible.length + ')',''));
+-  for (const [group, count] of [...groups].sort(([a],[b])=>a.localeCompare(b,'ru'))){
+-    groupFilter.add(new Option(group + ' (' + count + ')',group));
+-  }
+-  groupFilter.value = currentGroup;
+-  for (const room of eligible){
+-    if (!matchesGroup(room)) continue;
+-    const n = roomTypeName(room);
+-    counts[n] = (counts[n] || 0) + 1;
+-    total++;
+-  }
+-  const types = Object.keys(counts).sort((a,b) => counts[b] - counts[a]);
+-
+-  nameFilterEl.innerHTML = '';
+-  const allOpt = document.createElement('option');
+-  allOpt.value = 'all';
+-  allOpt.textContent = `Все (${total})`;
+-  nameFilterEl.appendChild(allOpt);
+-
+-  types.forEach(name => {
+-    const opt = document.createElement('option');
+-    opt.value = name;
+-    opt.textContent = `${name} (${counts[name]})`;
+-    nameFilterEl.appendChild(opt);
+-  });
+-
+-  nameFilterEl.value = Object.hasOwn(counts, currentNameFilter) ? currentNameFilter : 'all';
+-  currentNameFilter = nameFilterEl.value;
+-  typeButton.textContent = nameFilterEl.selectedOptions[0].text;
+-  if (!typePopup.hidden) renderTypeChoices();
+-  lobbyFilter.hidden = !counts[LOBBY_TYPE];
+-  lobbyFilter.setAttribute('aria-pressed', String(currentNameFilter === LOBBY_TYPE));
+-  if (getFloorData()){
+-    renderUnmatched();
+-    renderManualList();
+-  }
+-}
+-
+-nameFilterEl.addEventListener('change', () => {
+-  currentNameFilter = nameFilterEl.value;
+-  applyPlanFilters();
+-});
+-
+@@ -3753 +3693,0 @@
+-
+@@ -3763 +3703 @@
+-  const workTypes = contractorWorkTypes();
++  const workTypes = selectedWorkTypes();
+@@ -3772 +3711,0 @@
+-    if (!matchesGroup(room)) continue;
+@@ -3867,0 +3807 @@
++  closePicker();
+@@ -4018 +3958 @@
+-  if (workDialog.open || groupDialog.open || !typePopup.hidden) return true;
++  if (workDialog.open || groupDialog.open || !filterPopup.hidden) return true;
+@@ -4170 +4110 @@
+-  groupEdit.hidden = !profile.is_admin || !data.typeGroups;
++  groupEditingEnabled = !!(profile.is_admin && data.typeGroups);
+@@ -4317 +4256,0 @@
+-  renderManualList();
+@@ -4341 +4279,0 @@
+-  renderManualList();
