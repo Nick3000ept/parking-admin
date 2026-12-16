@@ -109,55 +109,55 @@
 +  return matchesGroup(room) && (currentNameFilter === 'all' || roomTypeName(room) === currentNameFilter);
  }
 
-@@ -1957,4 +2035,5 @@
+@@ -1958,4 +2036,5 @@
      if (stageDef) parts.push(stageDef.label);
    }
 +  if (currentGroup && currentGroup !== currentNameFilter) parts.push(currentGroup);
    if (currentNameFilter !== 'all') parts.push(currentNameFilter);
    return parts.length ? ' · ' + parts.join(' · ') : '';
-@@ -1984,5 +2063,5 @@
+@@ -1985,5 +2064,5 @@
    } else {
      const stageDef = STAGE_ORDER.find(s => s.id === currentStageFilter);
 -    titleEl.textContent = (stageDef ? stageDef.label : 'Вид работ') + (currentNameFilter !== 'all' ? ' · ' + currentNameFilter : '');
 +    titleEl.textContent = [stageDef?.label || 'Вид работ', currentGroup !== currentNameFilter && currentGroup, currentNameFilter !== 'all' && currentNameFilter].filter(Boolean).join(' · ');
      const statuses = currentContractor ? ['done','pending'] : ['done','pending','unassigned'];
      categories = statuses.map(key => {
-@@ -2076,5 +2155,5 @@
+@@ -2077,5 +2156,5 @@
    if (!globalSummaryOpen) { panel.classList.add('hidden'); return; }
 
 -  const scope = [currentContractor, currentNameFilter === 'all' ? '' : currentNameFilter].filter(Boolean);
 +  const scope = [currentContractor, currentGroup !== currentNameFilter && currentGroup, currentNameFilter === 'all' ? '' : currentNameFilter].filter(Boolean);
    document.getElementById('globalSummaryTitle').textContent = ['Общая сводка по всем этажам', ...scope].join(' · ');
    document.getElementById('globalSummaryTable').innerHTML = globalTable(
-@@ -2490,5 +2569,5 @@
+@@ -2496,5 +2575,5 @@
  // Перерисовывает панель на прежнем месте (без пересчёта позиции под курсор)
  function reopenMenuInPlace(room){
 -  if (currentContractor && !matchesRoomFilters(room)){
 +  if ((currentGroup || currentContractor) && !matchesRoomFilters(room)){
      selectedRoomId = null;
      closeMenu();
-@@ -3133,5 +3212,5 @@
+@@ -3139,5 +3218,5 @@
  assignInput.addEventListener('input', () => {
    const id = assignInput.value.trim();
 -  const matches = !currentContractor || matchesRoomFilters(buildManualRoomObject(id, []));
 +  const matches = !(currentGroup || currentContractor) || matchesRoomFilters(buildManualRoomObject(id, []));
    const info = matches && TABLE_INDEX[canonKey(id)];
    assignPreview.textContent = info
-@@ -3146,5 +3225,5 @@
+@@ -3152,5 +3231,5 @@
    if (!canEditContours()) return;
    const id = assignInput.value.trim();
 -  if (!id || (currentContractor && !matchesRoomFilters(buildManualRoomObject(id, [])))) { assignInput.focus(); return; }
 +  if (!id || ((currentGroup || currentContractor) && !matchesRoomFilters(buildManualRoomObject(id, [])))) { assignInput.focus(); return; }
    if (PORTAL_MODE && (!ROOM_ID_RE.test(id) || !isSafeKey(id) || !isValidExterior(drawingPoints))){
      assignPreview.textContent = 'Проверьте номер помещения и точки контура.';
-@@ -3229,5 +3308,5 @@
+@@ -3235,5 +3314,5 @@
    for (const floor of floorsOrdered){
      for (const r of roomsForFloor(floor)){
 -      if (currentContractor && !matchesRoomFilters(r)) continue;
 +      if ((currentGroup || currentContractor) && !matchesRoomFilters(r)) continue;
        const name = (r.tableName || r.name || '').toLowerCase();
        if (r.id.toLowerCase().includes(q) || name.includes(q)){
-@@ -3380,4 +3459,187 @@
+@@ -3386,4 +3465,187 @@
  // ---------- фильтр по типу помещения ("Наименование" из таблицы) ----------
  const nameFilterEl = document.getElementById('nameFilter');
 +const typeButton = document.getElementById('typeButton');
@@ -345,7 +345,7 @@
 +
  const lobbyFilter = document.getElementById('lobbyFilter');
  lobbyFilter.addEventListener('click', () => {
-@@ -3394,11 +3656,22 @@
+@@ -3400,11 +3662,22 @@
    const counts = Object.create(null);
    let total = 0;
 -  currentRooms().forEach(r => {
@@ -375,46 +375,47 @@
 +  }
    const types = Object.keys(counts).sort((a,b) => counts[b] - counts[a]);
 
-@@ -3418,4 +3691,6 @@
+@@ -3424,4 +3697,6 @@
    nameFilterEl.value = Object.hasOwn(counts, currentNameFilter) ? currentNameFilter : 'all';
    currentNameFilter = nameFilterEl.value;
 +  typeButton.textContent = nameFilterEl.selectedOptions[0].text;
 +  if (!typePopup.hidden) renderTypeChoices();
    lobbyFilter.hidden = !counts[LOBBY_TYPE];
    lobbyFilter.setAttribute('aria-pressed', String(currentNameFilter === LOBBY_TYPE));
-@@ -3450,4 +3725,5 @@
+@@ -3456,4 +3731,5 @@
 
    for (const {floor, room, stages} of reportRooms()){
 +    if (!matchesGroup(room)) continue;
      const byId = Object.fromEntries(stages.map(s => [s.id, s]));
      const row = [
-@@ -3542,4 +3818,5 @@
+@@ -3548,4 +3824,5 @@
 
  function showPortalGate(kind){
 +  if (groupDialog.open) groupDialog.close();
    const cfg = PORTAL_GATE_TEXTS[kind] || PORTAL_GATE_TEXTS.error;
    document.getElementById('appRoot').classList.add('hidden');
-@@ -3598,4 +3875,5 @@
+@@ -3604,4 +3881,6 @@
 
  function portalApplyLoad(d){
 +  if (d.typeGroups) typeGroups = new Map(Object.entries(d.typeGroups));
++  projectWallAreas = new Map(Object.entries(d.wallAreas || {}));
    if (d.baseline) {
      for (const key of Object.keys(FLOORS_DATA)) delete FLOORS_DATA[key];
-@@ -3688,5 +3966,5 @@
+@@ -3694,5 +3973,5 @@
  // Несохранённый ввод (комментарий, подрядчик, дата, номер контура) синхронизация перетирать не должна
  function portalHasUnsavedInput(){
 -  if (workDialog.open) return true;
 +  if (workDialog.open || groupDialog.open || !typePopup.hidden) return true;
    const fields = document.querySelectorAll('#menu textarea, #menu input[type="text"], #menu input[type="date"], .bsr-contractor-input, #assignInput');
    for (const el of fields){ if (el.value !== el.defaultValue) return true; }
-@@ -3787,5 +4065,5 @@
+@@ -3793,5 +4072,5 @@
  let portalRefreshing = false;
 
 -function portalSignature(){ return JSON.stringify([currentProfile?.companies ? FLOORS_DATA : null, overrides, assignments, manualRooms]); }
-+function portalSignature(){ return JSON.stringify([[...typeGroups],currentProfile?.companies ? FLOORS_DATA : null, overrides, assignments, manualRooms]); }
++function portalSignature(){ return JSON.stringify([[...typeGroups],[...projectWallAreas],currentProfile?.companies ? FLOORS_DATA : null, overrides, assignments, manualRooms]); }
 
  async function portalRefresh(){
-@@ -3840,4 +4118,5 @@
+@@ -3846,4 +4125,5 @@
    Object.keys(PORTAL_CAPS).forEach(key => { PORTAL_CAPS[key] = capabilities?.[key] === true; });
    currentProfile = profile;
 +  groupEdit.hidden = !profile.is_admin || !data.typeGroups;

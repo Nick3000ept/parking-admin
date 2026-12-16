@@ -123,10 +123,11 @@
 +      ? {...original, applicable:true, done:false, date:''} : original;
      const label = STAGE_BY_ID[s.id].label; // название берём из STAGE_ORDER, а не из исходных данных
      const liveContractor = asg[s.id];
-@@ -1833,4 +1927,24 @@
+@@ -1833,4 +1927,25 @@
  }
 
 +const WALL_HEIGHT = 2.8;
++let projectWallAreas = new Map();
 +
 +function roomPerimeter(room){
 +  if (Number(room.perimeter) > 0) return Number(room.perimeter);
@@ -139,7 +140,7 @@
 +}
 +
 +function wallArea(room){
-+  return roomPerimeter(room) * WALL_HEIGHT;
++  return projectWallAreas.get(room.id) ?? roomPerimeter(room) * WALL_HEIGHT;
 +}
 +
 +function workArea(room, stageId){
@@ -148,7 +149,7 @@
 +
  function fmtArea(n){
    return n.toLocaleString('ru-RU', { maximumFractionDigits: 0 });
-@@ -1848,10 +1962,11 @@
+@@ -1848,10 +1963,11 @@
 
  function renderSummary(){
 -  const rooms = filteredRooms();
@@ -162,7 +163,7 @@
 +  const totalArea = rooms.reduce((sum, r) => sum + workArea(r, currentStageFilter), 0);
 
    let categories; // [{color, label, count, area}]
-@@ -1861,9 +1976,9 @@
+@@ -1861,9 +1977,9 @@
      categories = PERCENT_BUCKETS.map(bucket => {
        const matched = rooms.filter(r => bucketOf(effectivePercent(r, visibleStages(r)))?.id === bucket.id);
 -      return { color: bucket.color, label: bucket.label, count: matched.length, area: matched.reduce((s,r)=>s+roomArea(r),0) };
@@ -174,7 +175,7 @@
 +      categories.push({ color: NO_DATA_COLOR, label: 'Нет данных в таблице', count: noData.length, area: noData.reduce((s,r)=>s+workArea(r, currentStageFilter),0) });
      }
    } else {
-@@ -1873,9 +1988,9 @@
+@@ -1873,9 +1989,9 @@
      categories = statuses.map(key => {
        const matched = rooms.filter(r => stageFilterStatus(r, currentStageFilter) === key);
 -      return { color: STAGE_STATUS_COLORS[key].color, label: STAGE_STATUS_COLORS[key].label, count: matched.length, area: matched.reduce((s,r)=>s+roomArea(r),0) };
@@ -186,34 +187,39 @@
 +      categories.push({ color: NO_DATA_COLOR, label: 'Не применимо к этому типу помещения', count: na.length, area: na.reduce((s,r)=>s+workArea(r, currentStageFilter),0) });
      }
    }
-@@ -1891,5 +2006,5 @@
+@@ -1891,5 +2007,5 @@
        <th scope="col">Статус</th>
        <th scope="col" aria-label="Количество помещений, шт." title="Количество помещений">шт.</th>
 -      <th scope="col" aria-label="Площадь, м²" title="Площадь">м²</th>
 +      <th scope="col" aria-label="Площадь, м²" title="Площадь">${walls ? 'м² стен' : 'м²'}</th>
      </tr></thead>
      <tbody>${rows}</tbody>
-@@ -1931,5 +2046,5 @@
+@@ -1931,5 +2047,5 @@
      add(overall, area, effectivePercent(room, stages) === 100);
      for (const stage of stages){
 -      if (stage.applicable) add(byStage.get(stage.id), area, stage.done);
 +      if (stage.applicable) add(byStage.get(stage.id), workArea(room,stage.id), stage.done);
      }
    }
-@@ -1953,5 +2068,5 @@
+@@ -1953,5 +2069,5 @@
      <thead><tr><th scope="col">${label}</th><th scope="col">Всего</th><th scope="col">Готово</th><th scope="col">Не готово</th></tr></thead>
      <tbody>${summary.stages.map(stage => row(stage.label, stage)).join('')}</tbody>
 -    <tfoot>${row(area ? 'Общая площадь' : 'Всего помещений', summary.overall)}</tfoot>
 +    <tfoot>${row(area ? 'Площадь помещений' : 'Всего помещений', summary.overall)}</tfoot>
    </table>`;
  }
-@@ -2241,6 +2356,12 @@
+@@ -2241,6 +2357,17 @@
    const stages = visibleStages(room);
    const applicableStages = stages.filter(s => s.applicable);
 +  if (applicableStages.some(s => s.id === 'paint_wall')){
-+    const perim = roomPerimeter(room).toLocaleString('ru-RU', {maximumFractionDigits:2});
-+    const height = WALL_HEIGHT.toLocaleString('ru-RU');
-+    html += `<div class="menu-meta wall-measure">Стены${room.perimeter ? '' : ' по контуру'} · ${perim} м × ${height} м ≈ ${fmtArea(wallArea(room))} м²</div>`;
++    if (projectWallAreas.has(room.id)){
++      const area = wallArea(room).toLocaleString('ru-RU', {minimumFractionDigits:2, maximumFractionDigits:2});
++      html += `<div class="menu-meta wall-measure">Стены · ${area} м² · расчёт по ведомости АР-П3</div>`;
++    } else {
++      const perim = roomPerimeter(room).toLocaleString('ru-RU', {maximumFractionDigits:2});
++      const height = WALL_HEIGHT.toLocaleString('ru-RU');
++      html += `<div class="menu-meta wall-measure">Стены${room.perimeter ? '' : ' по контуру'} · ${perim} м × ${height} м ≈ ${fmtArea(wallArea(room))} м²</div>`;
++    }
 +  }
 
 -  if (!room.stages || !room.stages.length){
@@ -221,7 +227,7 @@
 +  if (!applicableStages.length && !room.stages?.length){
      html += `<div class="no-data-note">Нет данных в таблице работ для этого помещения — но можно завести отметки вручную ниже.</div>`;
    }
-@@ -2281,6 +2402,6 @@
+@@ -2281,6 +2408,6 @@
    const cx = evt.clientX, cy = evt.clientY;
    menu.style.left = Math.min(cx, window.innerWidth - 300) + 'px';
 -  menu.style.top = Math.min(cy, window.innerHeight - 340) + 'px';
@@ -229,7 +235,7 @@
 +  menu.style.top = Math.max(8, Math.min(cy, window.innerHeight - menu.offsetHeight - 8)) + 'px';
  }
 
-@@ -2288,4 +2409,9 @@
+@@ -2288,4 +2415,9 @@
  // Обрабатывается один раз через делегирование на #menu, а не заново на каждой строке.
  menu.addEventListener('click', (e) => {
 +  if (e.target.closest('[data-add-work]')){
@@ -239,21 +245,21 @@
 +  }
    const dateInput = e.target.closest('[data-stage-date]');
    if (dateInput) { e.stopPropagation(); return; } // клик по самому полю даты — не переключаем статус
-@@ -2373,5 +2499,5 @@
+@@ -2373,5 +2505,5 @@
    openMenu(room, { clientX: parseFloat(left), clientY: parseFloat(top) });
    menu.style.left = left;
 -  menu.style.top = top;
 +  menu.style.top = Math.max(8, Math.min(parseFloat(top), window.innerHeight - menu.offsetHeight - 8)) + 'px';
  }
 
-@@ -2524,5 +2650,5 @@
+@@ -2524,5 +2656,5 @@
    const minY = Math.min(p1[1], p2[1]), maxY = Math.max(p1[1], p2[1]);
 
 -  const matches = (currentContractor ? filteredRooms() : currentRooms()).filter(r => {
 +  const matches = filteredRooms().filter(r => {
      const xs = r.exterior.map(p => p[0]), ys = r.exterior.map(p => p[1]);
      const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-@@ -2559,4 +2685,184 @@
+@@ -2559,4 +2691,184 @@
  });
 
 +// Один диалог для карточки и групповых действий. Проверяем все работы помещения,
@@ -438,7 +444,7 @@
 +
  // ---------- групповые действия над выделением ----------
  function toggleSelection(id){
-@@ -2608,10 +2914,18 @@
+@@ -2608,10 +2920,18 @@
 
    const rooms = [...selectedIds].map(id => currentRooms().find(r => r.id === id)).filter(Boolean);
 -  const totalArea = rooms.reduce((s,r) => s + roomArea(r), 0);
@@ -459,33 +465,33 @@
 +  }
    STAGE_ORDER.forEach(def => {
      const applicableRooms = rooms.filter(r => {
-@@ -3040,4 +3354,5 @@
+@@ -3040,4 +3360,5 @@
  function setStageFilter(id){
    currentStageFilter = id;
 +  if (selectedIds.size) updateBulkPanel();
    document.querySelectorAll('#stageFilter button').forEach(btn => {
      btn.classList.toggle('active', btn.dataset.stage === id);
-@@ -3130,4 +3445,6 @@
+@@ -3130,4 +3451,6 @@
    const header = ['Этаж','Номер','Наименование','Площадь','Категория','Захватка',
      ...workTypes.map(s => s.label), 'Готовность, %'];
 +  const exportWalls = workTypes.some(s => s.id === 'paint_wall');
 +  if (exportWalls) header.push('Площадь стен, м²');
    const lines = [header.map(csvEscape).join(';')];
 
-@@ -3144,4 +3461,6 @@
+@@ -3144,4 +3467,6 @@
      });
      row.push(effectivePercent(room, stages) ?? '');
 +    if (exportWalls) row.push(byId.paint_wall?.applicable
 +      ? wallArea(room).toLocaleString('ru-RU',{useGrouping:false,maximumFractionDigits:3}) : '');
      lines.push(row.map(csvEscape).join(';'));
    }
-@@ -3369,4 +3688,5 @@
+@@ -3369,4 +3694,5 @@
  // Несохранённый ввод (комментарий, подрядчик, дата, номер контура) синхронизация перетирать не должна
  function portalHasUnsavedInput(){
 +  if (workDialog.open) return true;
    const fields = document.querySelectorAll('#menu textarea, #menu input[type="text"], #menu input[type="date"], .bsr-contractor-input, #assignInput');
    for (const el of fields){ if (el.value !== el.defaultValue) return true; }
-@@ -3481,4 +3801,5 @@
+@@ -3481,4 +3807,5 @@
        renderAxis();
        renderAll();
 +      updateBulkPanel();
